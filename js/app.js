@@ -225,16 +225,16 @@
     return s;
   }
 
-  // ---------- Find along this leg (OSRM leg shape + Overpass) ----------
-
-  var OVERPASS_URL = 'https://overpass-api.de/api/interpreter';
+  // ---------- Find along this leg (OSRM leg shape + /api/places) ----------
 
   var CATEGORIES = [
-    { label: 'Gas', tags: ['amenity=fuel'] },
-    { label: 'Coffee', tags: ['amenity=cafe'] },
-    { label: 'Food', tags: ['amenity=restaurant', 'amenity=fast_food'] },
-    { label: 'Hotel', tags: ['tourism=hotel', 'tourism=motel'] },
-    { label: 'Rest area', tags: ['highway=rest_area', 'highway=services'] }
+    { id: 'gas', label: 'Gas' },
+    { id: 'food', label: 'Food' },
+    { id: 'coffee', label: 'Coffee' },
+    { id: 'hotel', label: 'Hotel' },
+    { id: 'sights', label: 'Sights' },
+    { id: 'camping', label: 'Camping' },
+    { id: 'grocery', label: 'Grocery' }
   ];
 
   // Miles between two [lon, lat] points
@@ -245,25 +245,29 @@
     return 2 * 3958.8 * Math.asin(Math.sqrt(h));
   }
 
-  // A point about every 5 miles along the line (at most 40), each with its mile from the start
+  // A point every 5 miles along the line (at most 30), each with its mile from the start.
+  // Points sit exactly on their mile, between the line's coordinates, so long straight roads have no gaps.
   function samplePoints(coords) {
     var total = 0;
     for (var k = 1; k < coords.length; k++) total += milesBetween(coords[k - 1], coords[k]);
-    var step = Math.max(5, total / 38); // 39 points along the way + the end = 40 at most
-    var pts = [], run = 0, next = 0;
-    coords.forEach(function (c, k) {
-      if (k > 0) run += milesBetween(coords[k - 1], c);
-      if (run >= next) {
-        pts.push({ lat: c[1], lon: c[0], mile: run });
-        next = run + step;
+    var step = Math.max(5, total / 28); // 29 points along the way + the end = 30 at most
+    var pts = [{ lat: coords[0][1], lon: coords[0][0], mile: 0 }];
+    var run = 0, next = step;
+    for (var j = 1; j < coords.length; j++) {
+      var a = coords[j - 1], b = coords[j], seg = milesBetween(a, b);
+      while (seg > 0 && next < total && next <= run + seg) {
+        var t = (next - run) / seg;
+        pts.push({ lat: a[1] + t * (b[1] - a[1]), lon: a[0] + t * (b[0] - a[0]), mile: next });
+        next += step;
       }
-    });
+      run += seg;
+    }
     var last = coords[coords.length - 1];
-    if (pts[pts.length - 1].mile !== run) pts.push({ lat: last[1], lon: last[0], mile: run });
+    if (total - pts[pts.length - 1].mile > 0.01) pts.push({ lat: last[1], lon: last[0], mile: total });
     return pts;
   }
 
-  // Longer roads are too heavy for Overpass, so only their first 150 miles are searched
+  // Only the first 150 miles of a longer road are searched
   var SEARCH_MILES = 150;
 
   // The line cut off at the given number of miles
@@ -285,50 +289,25 @@
     return samplePoints(firstMiles(data.routes[0].geometry.coordinates, SEARCH_MILES));
   }
 
-  function placesQuery(cat, pts) {
-    var around = '(around:3200,' + pts.map(function (p) { return p.lat.toFixed(5) + ',' + p.lon.toFixed(5); }).join(',') + ');';
-    var kinds = cat.tags.length > 1 ? ['node', 'way'] : ['node'];
-    var parts = cat.tags.map(function (t) {
-      var kv = t.split('=');
-      return kinds.map(function (kind) { return kind + '["' + kv[0] + '"="' + kv[1] + '"]' + around; }).join('');
-    }).join('');
-    return '[out:json][timeout:25];(' + parts + ');out center 60;';
-  }
-
   // Places of one category near the sampled points, in the order you reach them (at most 15). Throws on failure.
   async function findPlaces(cat, pts) {
-    // A busy server can hold the request for minutes: give up after 30 s and show the error
+    // Give up after 30 s and show the error
     var stop = new AbortController();
     var timer = setTimeout(function () { stop.abort(); }, 30000);
     var response;
     try {
-      response = await fetch(OVERPASS_URL, {
+      response = await fetch('/api/places', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: 'data=' + encodeURIComponent(placesQuery(cat, pts)),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ category: cat.id, points: pts }),
         signal: stop.signal
       });
     } finally {
       clearTimeout(timer);
     }
-    if (!response.ok) throw new Error('Overpass HTTP ' + response.status);
+    if (!response.ok) throw new Error('Places HTTP ' + response.status);
     var data = await response.json();
-    if (data.remark) throw new Error('Overpass remark: ' + data.remark);
-    return (data.elements || []).map(function (e) {
-      var lat = e.lat != null ? e.lat : e.center.lat;   // ways come back with a center
-      var lon = e.lon != null ? e.lon : e.center.lon;
-      var tags = e.tags || {};
-      var near = pts[0], best = Infinity;
-      pts.forEach(function (p) {
-        var d = milesBetween([lon, lat], [p.lon, p.lat]);
-        if (d < best) { best = d; near = p; }
-      });
-      return {
-        name: tags.name || 'Unnamed ' + cat.label.toLowerCase(),
-        brand: tags.brand && tags.brand !== tags.name ? tags.brand : '',
-        lat: lat, lon: lon, mile: near.mile
-      };
-    }).sort(function (a, b) { return a.mile - b.mile; }).slice(0, 15);
+    return data.places || [];
   }
 
   // The note card that opens in leg i's gap
@@ -409,7 +388,7 @@
         var found = await findPlaces(cat, shape);
         status.replaceChildren(); // keep "Looking along the road…" up until the places are back
         if (!found.length) {
-          status.replaceChildren(el('p', 'hint', 'No ' + cat.label.toLowerCase() + ' within 2 miles of the road' + (longRoad ? ' in the first ' + SEARCH_MILES + ' miles.' : '.')));
+          status.replaceChildren(el('p', 'hint', 'No ' + cat.label.toLowerCase() + ' near the road' + (longRoad ? ' in the first ' + SEARCH_MILES + ' miles.' : '.')));
           return;
         }
         drawPlaces(found, cat);
