@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Road Trip Planner</title>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <filter id="pencil"><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="2.2"/></filter>
+  </defs>
+</svg>
+
+<div class="wrap">
+  <header class="mast">
+    <div>
+      <div class="eyebrow">Road trip planner</div>
+      <h1>Let the journey<br><em>start.</em></h1>
+    </div>
+    <div class="stripes" aria-hidden="true"><i></i><i></i><i></i></div>
+  </header>
+
+  <main>
+    <!-- Screen 1: the pixel cab -->
+    <section class="cab" id="cab" aria-label="Truck cab">
+      <div class="stage">
+        <canvas id="cabCanvas" width="320" height="180" tabindex="0"
+          aria-label="Pixel truck cab. Drag the steering wheel, or use the left and right arrow keys, to turn. Drag the shifter, click a gear letter, or use the up and down arrow keys to change gear. Click the glovebox, or press G or Enter, to open your trip archive."></canvas>
+        <section class="tray" id="tray" aria-label="Trip archive" hidden>
+          <div class="tray-head">
+            <h2>Glovebox · Trip archive</h2>
+            <button type="button" class="px-btn" id="closeTray">Close ×</button>
+          </div>
+          <div class="shelf" id="shelf" role="group" aria-label="Saved trips, oldest on the left"></div>
+          <div class="tray-foot">
+            <p id="trayNote"></p>
+            <button type="button" class="px-btn solid" id="unfold">Unfold map</button>
+          </div>
+        </section>
+      </div>
+      <div class="cab-controls">
+        <div class="gears" role="group" aria-label="Gear">
+          <span class="gear-label">Gear</span>
+          <button type="button" class="px-btn gear" data-g="P" aria-pressed="true">P</button>
+          <button type="button" class="px-btn gear" data-g="R" aria-pressed="false">R</button>
+          <button type="button" class="px-btn gear" data-g="N" aria-pressed="false">N</button>
+          <button type="button" class="px-btn gear" data-g="D" aria-pressed="false">D</button>
+        </div>
+        <button type="button" class="px-btn" id="openBox">Open glovebox</button>
+        <p class="cab-hint">Drag the wheel (or ← →) to steer · drag the shifter back to D (or ↓) to drive · click the glovebox.</p>
+      </div>
+    </section>
+
+    <!-- Screen 2: the open map -->
+    <section class="sheet" id="sheet" aria-label="Trip map" hidden>
+      <div class="road" aria-hidden="true">
+        <svg viewBox="0 0 1000 120" preserveAspectRatio="none">
+          <g filter="url(#pencil)" fill="none" stroke="#2a2826">
+            <polyline points="0,62 90,40 160,55 250,22 330,48 420,30 520,58 600,26 690,50 780,20 870,46 1000,30" stroke="#4c5a3a" stroke-width="1.6" opacity=".7"/>
+            <path d="M0 96 H1000" stroke-width="2.4"/>
+            <path d="M0 108 H1000" stroke-width="1.2" stroke-dasharray="16 12" opacity=".7"/>
+          </g>
+        </svg>
+        <svg class="truck" viewBox="0 0 220 90">
+          <g filter="url(#pencil)" stroke="#2a2826" stroke-width="2" stroke-linejoin="round">
+            <path d="M14 58 L14 38 Q16 30 26 30 L120 30 L120 12 Q122 8 128 8 L160 8 Q166 9 172 18 L186 34 L204 38 Q210 40 210 48 L210 62 L14 62 Z" fill="#c7361f"/>
+            <path d="M14 30 L14 14 Q15 8 22 8 L120 8 L120 30 Z" fill="#2a2826"/>
+            <path d="M128 12 L158 12 L176 32 L128 32 Z" fill="#4f7891" fill-opacity=".45"/>
+            <path d="M60 12 L112 12 L112 28 L60 28 Z M24 12 L54 12 L54 28 L24 28 Z" fill="#6d6a63"/>
+            <path d="M18 44 L206 44 M18 49 L206 49" stroke="#d49b1a" stroke-width="2.4"/>
+            <circle cx="58" cy="64" r="17" fill="#2a2826"/><circle cx="58" cy="64" r="8" fill="#e9e5da"/>
+            <circle cx="170" cy="64" r="17" fill="#2a2826"/><circle cx="170" cy="64" r="8" fill="#e9e5da"/>
+          </g>
+        </svg>
+      </div>
+
+      <form class="controls" id="tripForm" novalidate>
+        <div class="field">
+          <label for="from">Start</label><input id="from" autocomplete="off">
+          <div class="results" id="fromResults" aria-live="polite"></div>
+          <span class="err" id="fromErr" hidden></span>
+        </div>
+        <div class="field">
+          <label for="to">Destination</label><input id="to" autocomplete="off">
+          <div class="results" id="toResults" aria-live="polite"></div>
+          <span class="err" id="toErr" hidden></span>
+        </div>
+        <div class="field"><label for="leave">Leave</label><input id="leave" type="datetime-local"></div>
+        <div class="field field-btn"><button type="submit" class="btn-solid">Plan trip</button></div>
+      </form>
+
+      <div class="terrain">
+        <div class="edge left" aria-hidden="true">
+          <svg viewBox="0 0 120 900" preserveAspectRatio="none"><g filter="url(#pencil)" fill="none" stroke-linecap="round">
+            <polyline points="0,40 40,70 20,120 70,160 30,220 80,270 25,330 60,380 15,430 75,490 30,540 70,600 20,650 65,710 25,770 70,830 10,890" stroke="#2a2826" stroke-width="2"/>
+            <polyline points="0,90 20,130 0,180 30,250 0,310 25,370 0,420" stroke="#4c5a3a" stroke-width="1.4" opacity=".7"/>
+            <path d="M100 0 Q80 120 108 220 T96 440 T110 660 T92 900" stroke="#4f7891" stroke-width="2.2"/>
+            <path d="M40 470 l10 -18 l10 18 M50 452 v26 M15 560 l10 -18 l10 18 M25 542 v26 M45 690 l10 -18 l10 18 M55 672 v26" stroke="#4c5a3a" stroke-width="1.6"/>
+          </g></svg>
+        </div>
+        <div class="edge right" aria-hidden="true">
+          <svg viewBox="0 0 120 900" preserveAspectRatio="none"><g filter="url(#pencil)" fill="none" stroke-linecap="round">
+            <polyline points="0,20 50,60 15,110 80,150 35,200 95,260 40,320 85,370 20,440 70,500 35,560 90,620 30,680 75,740 20,800 60,860 0,900" stroke="#2a2826" stroke-width="2"/>
+            <polyline points="0,60 25,110 0,170 35,230 0,280" stroke="#4c5a3a" stroke-width="1.4" opacity=".7"/>
+            <path d="M106 0 Q90 160 112 300 T98 560 T112 900" stroke="#4f7891" stroke-width="2.2"/>
+            <path d="M30 380 l10 -18 l10 18 M40 362 v26 M55 600 l10 -18 l10 18 M65 582 v26" stroke="#4c5a3a" stroke-width="1.6"/>
+          </g></svg>
+        </div>
+        <div class="route" id="route" aria-live="polite"></div>
+      </div>
+
+      <div class="sheet-foot">
+        <a id="routeLink" target="_blank" rel="noopener" hidden>Start directions for the whole route in Google Maps ↗</a>
+        <div class="foot-btns">
+          <button type="button" class="btn-ghost" id="newTrip">Start a new trip</button>
+          <button type="button" class="btn-ghost" id="foldMap">Fold the map</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="js/cab.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
