@@ -1,0 +1,85 @@
+# AGENTS.md
+
+Rules for any agent working on Road Tripping Master.
+
+## Before you change anything
+
+1. Read `PRD.md` and `DESIGN.md` first. Build only what they describe, in the **Build order** at the end of `PRD.md`. Anything under **Later** or **Out of scope** is off limits unless I ask.
+2. Work on one build step (or a smaller piece of it) at a time. Before writing code, tell me in a few lines what you will change and which files. After it, tell me exactly how to test it (Live Server or `vercel dev`, what to click, what I should see), then stop and wait for me.
+3. If `PRD.md` or `DESIGN.md` doesn't answer a question, or two parts disagree, stop and ask. Don't guess, and don't add features or "nice to haves" I didn't ask for.
+4. Commit only when I say so, one step per commit, with a message that says what changed and why.
+
+## Stack
+
+5. Plain HTML, CSS and JavaScript with ES modules (`<script type="module">`). No framework, no npm build step, no bundler, no TypeScript.
+6. Allowed libraries, loaded from a CDN with an **exact pinned version** (never `@latest`):
+   - Leaflet (map)
+   - `@supabase/supabase-js` v2 (ESM build)
+   - Google Fonts: Bodoni Moda, DM Sans, IBM Plex Mono (as in `DESIGN.md`)
+   Nothing else without asking me.
+7. Serverless functions live in `/api` on Vercel (Node, plain `fetch`, no packages): `api/copilot.js`, `api/invite.js` and `api/places.js`.
+8. The MP3 code (`js/app.js`, first commit) is the starting point. Reuse its OSRM, Photon, Overpass, arrival-time and Google Maps logic by moving it into modules; don't rewrite what already works. `js/cab.js` (pixel cab) is removed when the new intro is built.
+
+## Files
+
+```
+index.html            one page; screens switch by hash route
+css/tokens.css        only the :root tokens from DESIGN.md
+css/app.css           all other styles, using only those tokens
+js/main.js            start-up, hash router (#/trips, #/trip/:id, #/trip/:id/today, #/trip/:id/log, #/share/:shareId)
+js/supabase.js        the one Supabase client, auth helpers
+js/data.js            all reads/writes of trips, stops, members, invites, drive_log, activity; Realtime
+js/route.js           OSRM
+js/search.js          Photon (search + reverse)
+js/along.js           Find along the road (calls /api/places)
+js/plan.js            pure logic: day grouping, arrival times, limits, warnings (no DOM)
+js/map.js             Leaflet map, pins, route lines
+js/copilot.js         drawer UI, calls /api/copilot, drafts, Adopt
+js/today.js           Today page + geolocation
+js/log.js             Driving log page
+js/intro.js           intro video, logo timing, cockpit, glovebox
+js/ui.js              small shared UI helpers (toasts, modals, state boxes)
+api/copilot.js        model call
+api/invite.js         invite email
+api/places.js         Geoapify Places proxy
+supabase/schema.sql   every table, RLS policy, trigger and function, in one file I can run in the SQL editor
+assets/               intro video, cockpit, glovebox clip, suv-side.png
+```
+
+Keep files under about 400 lines; split by feature if one grows past that.
+
+## Styles
+
+9. Use only the tokens in `css/tokens.css` (copied from `DESIGN.md`). No other colors, fonts, sizes, radii or shadows. If one is missing, stop and ask me.
+10. Mobile first. Check every change at 375px, 768px and 1440px wide. No horizontal scroll at 375px. Tap targets at least 44px on phones.
+11. Respect `prefers-reduced-motion`: no video, no animated transitions.
+
+## Data and security
+
+12. **Never put a secret in the repo or in front-end code.** The OpenRouter key, the Resend key, the Geoapify key and any Supabase service-role key exist only in Vercel environment variables and are read only inside `/api`. The Supabase URL and anon key are public and may be in `js/supabase.js`.
+13. Every table has Row Level Security on, with policies exactly as in `PRD.md` → Data. Write all schema changes into `supabase/schema.sql` (I run it myself). Never turn RLS off to make something work; if a query fails because of RLS, tell me which policy is missing.
+14. `api/copilot.js` and `api/invite.js` must check the caller's Supabase access token and that the caller is a member of the trip before doing anything. `api/invite.js` only sends for an invite row that already exists.
+15. Data sources, and only these:
+    - OSRM `router.project-osrm.org` (coordinates longitude first; check `code === "Ok"`)
+    - Photon `photon.komoot.io`
+    - Geoapify Places, only from `api/places.js` (key in Vercel only), for Find along the road. Not Overpass: its public servers are overloaded.
+    - Map tiles as in `DESIGN.md`, with their attribution
+    - OpenRouter, only from `api/copilot.js`
+    - Resend, only from `api/invite.js`
+    - Supabase
+    - Browser Geolocation (Today page only). The live location is never stored or sent anywhere, except the one point saved in `drive_log` at a Swap driver or Park.
+16. **Drive times never come from the model.** The copilot returns place names; the code finds them with Photon and times every leg with OSRM.
+
+## Code rules
+
+17. Every `fetch` is inside `try/catch` and checks `response.ok`. Every state in `PRD.md` → States shows on the page itself. Never `alert()`, `confirm()` or `prompt()`.
+18. Text from users, the model or any API goes on the page with `textContent` (or `createElement`), never `innerHTML`.
+19. Validate input before any request, as listed under Invalid input in `PRD.md`.
+20. `api/copilot.js`: send my instructions, the trip and the last 10 messages; ask for the JSON shape in `PRD.md`; parse it and check its shape; retry once on failure; return a clear error otherwise. Set the output token limit high enough for reasoning (at least 4000).
+21. Pure logic (`js/plan.js`) has no DOM and no fetch, so it can be tested by itself.
+22. No dead code, no commented-out code, no `console.log` left behind.
+
+## After each step
+
+23. Tell me: what changed (files), how to test it (steps + what I should see), and anything I need to do outside the code (Supabase SQL, Vercel env vars, Stadia or Resend settings).
+24. If you tried something that didn't work and changed approach, say so in one line, so I can write about it in the README.
