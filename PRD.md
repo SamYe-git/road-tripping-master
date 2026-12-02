@@ -180,7 +180,7 @@ Layout (desktop): top bar, day cards on the left, map in the center, copilot dra
 | **Ideal** | Day cards with hours bars under the limit, map with the colored route, no warnings. |
 | **Over the limit / late arrival** | That day's bar is red with the warning text and **Ask copilot to fix**. Still shown, never hidden. |
 | **Invalid input** (nothing is sent) | Empty copilot message: "Type what you want the copilot to do." Over 400 characters: "Keep it under 400 characters." Daily limit outside 1 to 14 h, or no driver names when swapping: refused with a message by the field. Invite to an address that isn't an email: "That doesn't look like an email." Search under 3 letters: no request. |
-| **No results** | Search: "No places found for '…'. Try a city or address." Find along the road: "No {category} within 2 miles of the road." Copilot place not found: that stop is flagged "Couldn't find '…'. Pick it on the map or search." |
+| **No results** | Search: "No places found for '…'. Try a city or address." Find along the road: "No {category} near the road." (on a road longer than 150 miles: "No {category} near the road in the first 150 miles.") Copilot place not found: that stop is flagged "Couldn't find '…'. Pick it on the map or search." |
 | **Error: copilot** | "The copilot isn't answering. You can still plan by hand." Bad JSON twice: "The copilot didn't understand. Try rewording." The plan is unchanged. |
 | **Error: route / search / places** | "Couldn't get drive times. Check your connection." with **Retry**. Search: "Search isn't working right now. Try again." The rest of the page still works. |
 | **Error: save / live updates** | "Your change didn't save. Retry" on the change; a small "Offline, reconnecting…" tag while Realtime is down. |
