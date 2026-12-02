@@ -1,0 +1,241 @@
+# PRD: Road Tripping Master
+
+## Goal
+
+A road trip planner I keep using after this class. I describe a trip in plain words and an AI copilot turns it into a day-by-day plan with real drive times. Everyone on the trip can edit the same plan from their own phone or laptop, and on the road the app shows what's left of today, who's driving, and lets us add a stop in a few taps.
+
+Built from my Mini Project 3 (`SamYe-git/road-trip-planner`, copied in the first commit). Deployed on Vercel. Final demo Thu 12/03 or Tue 12/08, graded 12/11.
+
+## Audience and key actions
+
+- **Who:** me and the friends I road trip with (first real trip: Texas → Boston).
+- **Plan ahead (laptop):** type "Leave Austin Friday 8am, end in Boston, max 8 hours a day, want BBQ and one national park", get a plan of days and overnight towns, adjust it, invite friends.
+- **On the road (phone, usually the passenger):** open the app, see where we sleep tonight and how far it is, add a gas or food stop along the road, record a driver swap.
+
+## What changed since PROPOSAL.md
+
+| PROPOSAL | Now | Why |
+|---|---|---|
+| Driver rotation: the app assigns a driver to each leg, nobody over a max stint | **Driving log:** the app only records who drove when; anyone can swap anytime | On a real trip we swap whenever someone is tired. A schedule would never be followed. |
+| Share link: read-only page for a friend | **Two kinds of sharing:** friends invited by email can edit everything; a separate view-only link for anyone else | The people in the car all need to change the plan, not just look at it. |
+| One copilot box that makes a plan | **Private copilot chat per person**, with drafts you adopt; also works mid-trip on the remaining days | Planning is a conversation, and plans change on the road. Each person's chat stays private; only the adopted plan is shared. |
+| (not in proposal) | **Today page** on the phone, using the phone's location | The app is used in two moments: before the trip and during it. |
+| (not in proposal) | **Intro animation** (desktop, first visit) | Gives the app its own identity; replaces MP3's pixel cab. |
+
+## Course requirements (checklist)
+
+- [ ] AI feature: a model with my own instructions, called from my own Vercel function; the key only in Vercel settings.
+- [ ] Supabase with Row Level Security on every table.
+- [ ] Deployed URL on Vercel, linked in the repo's About.
+- [ ] README with `## Tests` and `## User test`, plus the required question.
+- [ ] oim3690 repo README links to this project.
+- [ ] PROPOSAL, then PRD, DESIGN, AGENTS committed before feature code.
+
+## Pages
+
+1. **Intro** (desktop, first visit only): video + logo, then the cockpit with a clickable glovebox, which opens into the Plan page.
+2. **Sign in**.
+3. **My trips**: list of trips I'm a member of, and New trip.
+4. **Plan** (desktop first, also works on phone): day cards, map, copilot drawer.
+5. **Today** (phone first): what's left of today.
+6. **Driving log**.
+7. **Shared view** (view-only link, no sign-in).
+
+On a phone, a trip opens on **Today** when the trip is in progress, otherwise on **Plan**.
+
+## Features
+
+### 1. Intro (desktop only)
+
+- Plays once per browser, on the first visit. Returning signed-in users go straight to My trips (or their last trip). A small glovebox icon in the top bar replays it.
+- An AI-rendered video (painterly 3D look): a red boxy 1980s SUV drives across a mountain meadow from left to right and leaves the frame. Muted, autoplay, no loop.
+- The logo is HTML text on top of the video, not part of the video: **Road** (top) and **Tripping Master** (other side), high-contrast serif italic. Each word appears at a set time of the video (`currentTime`), after the SUV has passed.
+- Then a cockpit picture (same style). The glovebox is a clickable area that glows on hover. Clicking it plays a short clip (glovebox opens, a paper map unfolds) and opens the app.
+- Click or any key skips straight to the end. With `prefers-reduced-motion`, show the last frame with the logo, no video. Not shown on phones (≤ 640px).
+
+### 2. Accounts and My trips
+
+- Sign in with email. Supabase sends a **6-digit code** (better than a magic link on a phone, where the link may open in another browser). TODO: test on my phone.
+- My trips: one card per trip (name, dates, start → end, members' initials, "in progress" tag), newest first. **New trip** asks for a name or goes straight to the copilot.
+- Signed out: the Plan page works for a trip in memory, but Save says "Sign in to save this trip". After signing in, that trip is saved to my account.
+
+### 3. Plan page
+
+Layout (desktop): top bar, day cards on the left, map in the center, copilot drawer on the right (closed by default).
+
+- **Top bar:** small logo + glovebox icon, trip name (click to rename), members' initials, **Invite**, **Share view link**, **Driving log**, **Today**.
+- **Trip settings** (in a small panel from the trip name): start date and time, daily driving limit (1 to 14 h, default 8), drivers' names.
+- **Day cards** (kept from MP3's stop/leg logic, now grouped by day):
+  - A day ends at a **Stay** stop (overnight). The Stay's **Leave on** starts the next day. Quick stops (gas, food, sights) have a time here.
+  - Each day: date, "{from} → {overnight town}", a bar of hours driven vs the daily limit (red over the limit: "9 h 40 m, over your 8 h limit"), its stops with per-leg drive time and miles from OSRM, and arrival times.
+  - Drag a stop to reorder it (within or across days). × removes it.
+  - Each leg keeps MP3's **+** (add a stop in this gap) and its Google Maps link.
+  - **Warnings** on the day they belong to, visible to every member: over the daily limit; arriving after 10 PM; a place the copilot named that couldn't be found. Each has **Ask copilot to fix**, which opens my copilot drawer with that request filled in.
+- **Map** (Leaflet):
+  - Route line colored by day, numbered stop pins, a bed icon on overnight stops.
+  - A floating **Search any place** box (Photon): addresses, restaurants, parks, trailheads, not just towns. Suggestions after 3 letters, about 300 ms after typing stops, up to 5, each with name and "city, state". Picking one adds it as a stop in the best gap of the route (the one that adds the least drive time), as a Quick stop.
+  - Click the map to add a stop there, named by Photon reverse lookup.
+- **Find along the road** (MP3's feature, now with more categories): Gas, Food, Coffee, Rest area, Hotel, Sights, Campground, Grocery. Same Overpass approach as MP3.
+- **Activity line:** the newest change by anyone, e.g. "Alex added Buc-ee's · 2 min ago". Click for the last 20 changes.
+- **Live updates:** changes from other members appear without reloading.
+
+### 4. Copilot (the AI feature)
+
+- A drawer from the right, opened by the **Copilot** button. **Private**: my chat with it for this trip is saved, and only I can read it.
+- **Plan mode:** the first request builds the whole trip. Follow-ups change it: "night 2 somewhere with BBQ", "add a day at the Smokies", "make it 4 days".
+- **On the road:** it also gets my location, today's progress and the remaining plan, and only changes what's ahead: "we're 2 hours behind, where do we sleep tonight?", "somewhere to eat in the next hour?".
+- **Drafts:** every change it proposes is a draft. The map shows the draft route dashed, the changed days are highlighted, and its "what changed" list shows on top. **Adopt** writes it to the shared trip; **Discard** drops it. If someone else changed the trip after the draft was made, Adopt says "Alex changed the trip since this draft. Make a new one?" with **Regenerate**.
+- **The model never decides drive times.** It returns place names; my code finds each place with Photon and computes every leg with OSRM. Days over the limit are shown in red, not hidden.
+- Only helps with road trips. Anything else: "I can only help plan this road trip."
+- Called through my Vercel function `api/copilot.js`. The function adds my instructions, the trip, and the last 10 messages, and asks for JSON:
+
+```json
+{
+  "reply": "One or two sentences to show in the chat.",
+  "changes": ["Night 2 moved from Little Rock to Memphis for BBQ"],
+  "days": [
+    { "day": 1, "overnight": "Little Rock, AR", "stops": ["Buc-ee's, Texarkana, TX"], "reason": "About 8 hours, last big city before the Ozarks." }
+  ]
+}
+```
+
+  `days` is `null` when the answer doesn't change the plan (a question, or a refusal). The function checks the JSON parses and has this shape; if not, it retries once. Max output set high enough for reasoning models (the 11/22 test used 543 of 672 tokens on reasoning).
+
+### 5. Collaboration
+
+- **Invite** (editors): type an email. The app sends an invite email ("Sam invited you to Texas → Boston") from `api/invite.js` through an email service (Resend). When that person signs in with that email, the trip is in their My trips. Every editor can change everything, including inviting others. Members list shows invited-but-not-joined emails with **Cancel invite**.
+- **Share view link** (viewers): turn on to get a link with a random id. Anyone with it sees the plan and map, read-only, without signing in. Turning it off makes the link show "This trip isn't shared." **New link** replaces the id.
+- Editing a different stop at the same time as someone else never loses either change (one row per stop).
+
+### 6. Today page (phone first)
+
+- Asks for the phone's location when opened and when the app comes back to the front. My live location stays on my screen and is never shared. The only location ever saved is the spot of a driver swap or Park (see Driving log), so the log can name the place and measure miles.
+- From top to bottom:
+  1. Tonight's stop in big type, then "3 h 20 m · 210 mi left today", and a progress bar for the day.
+  2. **Next stop** card: name, distance and time left, expected arrival, and **Navigate** (opens Google Maps directions to it).
+  3. **Driving now:** "Alex · 1 h 40 m", with **Swap driver**.
+  4. The rest of today's stops (swipe left to remove).
+  5. Fixed bottom bar: **+ Add stop** (search, or Find along the road on the remaining route), **Copilot**, **Map** (full screen).
+- A stop is marked reached when I'm within 1 km of it (or with **Mark reached**). Times left are recalculated from my location with OSRM.
+- Before the trip starts: "3 days to go" and Day 1's overview. After the last day: a trip summary (days, miles, hours per driver).
+- Location refused: the page still works, without "left today" and auto-reached; a note says "Turn on location to see what's left of today."
+
+### 7. Driving log
+
+- **Swap driver** (Today page): pick a name from the trip's drivers. Saves the time and my location.
+- **Park** ends the current drive (at a stop for the night or a long break), so the night isn't counted as driving.
+- The Driving log page: a list of entries by day ("10:05 AM · Alex took over · near Texarkana, TX"), and totals per driver per day and for the trip: hours, and miles (OSRM between consecutive swap points).
+- Any member can edit or delete a wrong entry.
+- The app never assigns or suggests a driver.
+
+## Data
+
+### External services
+
+| Service | Used for | Key? |
+|---|---|---|
+| OSRM `router.project-osrm.org` | Leg drive times, distances, route shapes | No |
+| Photon `photon.komoot.io` | Search any place, reverse lookup | No |
+| Overpass `overpass-api.de` | Find along the road | No |
+| Leaflet (pinned version) + map tiles | Map. Idea: Stamen Watercolor tiles from Stadia Maps (domain-authorized, no key in code) with a labels layer. TODO: test look and limits | Domain registered with Stadia |
+| OpenRouter | Copilot model, only from `api/copilot.js`. TODO: model name | Key in Vercel only |
+| Resend | Invite emails, only from `api/invite.js`. Needs a verified domain. TODO: domain | Key in Vercel only |
+| Supabase | Auth (email code), database, Realtime | Public anon key in the page; service key in Vercel only, if needed |
+| Browser Geolocation | Today page | Permission |
+
+### Supabase tables (all with RLS)
+
+| Table | Columns | Who can read / write |
+|---|---|---|
+| `trips` | `id`, `name`, `start_at`, `daily_limit_min`, `drivers` (text[]), `share_id`, `is_shared`, `version`, `created_by`, `updated_at` | Members read and update. Any signed-in user can create one (and becomes its first member). |
+| `trip_members` | `trip_id`, `user_id`, `email`, `joined_at` | Members read the trip's members. Rows are created by the create-trip and accept-invites functions. |
+| `invites` | `trip_id`, `email`, `invited_by`, `created_at` | Members read, create and delete invites of their trips. |
+| `stops` | `id`, `trip_id`, `position` (number, for ordering without renumbering), `name`, `label` ("city, ST"), `lat`, `lon`, `type` (`stay` / `quick`), `minutes`, `leave_at`, `reached_at`, `updated_by`, `updated_at` | Members read and write. |
+| `drive_log` | `id`, `trip_id`, `driver` (name or null for Park), `at`, `lat`, `lon`, `created_by` | Members read and write. |
+| `activity` | `id`, `trip_id`, `user_id`, `text`, `at` | Members read and add. |
+| `copilot_messages` | `id`, `trip_id`, `user_id`, `role`, `content` (JSON), `at` | Only the user who wrote them. |
+
+- `trips.version` goes up on any change to the trip or its stops (a trigger), so a copilot draft knows if the trip changed since it was made.
+- Database functions (security definer): `accept_invites()` turns invites for my email into memberships at sign-in; `get_shared_trip(share_id)` returns the trip and stops for the view link only when `is_shared` is true. Nothing else is readable without signing in.
+- Realtime subscriptions on `stops`, `trips`, `drive_log`, `activity` for the open trip.
+
+### Content I still need
+
+| Item | Status |
+|---|---|
+| Intro video, cockpit picture, glovebox clip | In progress (Gemini/Veo, prompts in project files) |
+| Domain name (for invites and the site) | TODO |
+| OpenRouter model and my own key with a credit limit | TODO |
+| Stadia Maps account, domain registered | TODO |
+| Test trip: Austin, TX → Boston, MA | Have |
+
+## States
+
+| State | What it looks like |
+|---|---|
+| **Empty** (no trips) | My trips: "No trips yet. Tell the copilot where you want to go." with the Ask box. |
+| **Empty** (new trip) | Plan page: empty map of the US, day list says "Ask the copilot, or search a place to start." Copilot drawer open. |
+| **Loading** | Copilot: "Planning…", Send disabled, a typing line in the chat. Routes: day cards show a loading line, map keeps the last route. Search: "Searching…" in the list. |
+| **Ideal** | Day cards with hours bars under the limit, map with the colored route, no warnings. |
+| **Over the limit / late arrival** | That day's bar is red with the warning text and **Ask copilot to fix**. Still shown, never hidden. |
+| **Invalid input** (nothing is sent) | Empty copilot message: "Type what you want the copilot to do." Over 400 characters: "Keep it under 400 characters." Daily limit outside 1 to 14 h, or no driver names when swapping: refused with a message by the field. Invite to an address that isn't an email: "That doesn't look like an email." Search under 3 letters: no request. |
+| **No results** | Search: "No places found for '…'. Try a city or address." Find along the road: "No {category} within 2 miles of the road." Copilot place not found: that stop is flagged "Couldn't find '…'. Pick it on the map or search." |
+| **Error: copilot** | "The copilot isn't answering. You can still plan by hand." Bad JSON twice: "The copilot didn't understand. Try rewording." The plan is unchanged. |
+| **Error: route / search / places** | "Couldn't get drive times. Check your connection." with **Retry**. Search: "Search isn't working right now. Try again." The rest of the page still works. |
+| **Error: save / live updates** | "Your change didn't save. Retry" on the change; a small "Offline, reconnecting…" tag while Realtime is down. |
+| **Draft conflict** | "Alex changed the trip since this draft. Make a new one?" with **Regenerate**. |
+| **Signed out** | Can plan in memory; Save shows "Sign in to save this trip"; My trips, Invite and Share are hidden. |
+| **Shared view** | Read-only plan and map, no edit buttons. Unshared or unknown link: "This trip isn't shared." |
+| **Not a member** | Opening a trip URL I'm not a member of: "You don't have access to this trip. Ask a member to invite you." |
+| **Location off** | Today page works without "left today"; note "Turn on location to see what's left of today." |
+| **Reduced motion** | No intro video, no animated transitions. |
+
+## Checks
+
+1. First visit on a laptop: the SUV drives past, Road / Tripping Master appear, the cockpit shows, clicking the glovebox opens the app. Reload: no intro. Click the glovebox icon: it plays again.
+2. Sign in with a new email using the code: see "No trips yet."
+3. Ask the copilot "Austin to Boston, max 8 hours a day". See a draft with 3 or 4 days, each under 8 h by OSRM, dashed on the map. Adopt: the day cards and map update.
+4. Ask "make night 2 a BBQ town": only night 2 changes, and the change list says so.
+5. Set the limit to 3 h and ask "Austin to Boston in 2 days": red days with warnings, not a plan that pretends to fit.
+6. Ask "What's the capital of France?": "I can only help plan this road trip." and no draft.
+7. Block the copilot request in DevTools and send: the copilot error, and I can still add a stop by search.
+8. Search "Franklin Barbecue": it appears with "Austin, TX"; pick it: a new pin and stop, drive times updated. Search "zzqxv": the no-results message.
+9. Invite a second email. It receives the email. Sign in as that email in a private window: the trip is in My trips. Both windows open: add a stop in one, it appears in the other with the activity line.
+10. Both windows: open the copilot in one, make a draft; change a stop in the other; Adopt in the first: the conflict message.
+11. Turn on the view link, open it signed out: read-only plan. Turn it off and reload: "This trip isn't shared."
+12. Signed in as a third account, open the trip's URL: "You don't have access to this trip." In the Supabase SQL editor, as that user, selecting from `stops` returns no rows of that trip.
+13. On a phone (or DevTools sensors set to a point on the route): Today shows tonight's stop, time left and the next stop. Move the location to within 1 km of the next stop: it's marked reached.
+14. Swap driver to Alex, wait, Park: the Driving log shows Alex's hours and miles for today.
+15. Copilot on the road: with the location set mid-route, ask "we're 2 hours behind, where do we sleep tonight?": only the remaining days change.
+
+## Out of scope
+
+- Turn-by-turn navigation (Google Maps does it).
+- Sharing my location with other members.
+- Offline use.
+- Assigning or suggesting drivers.
+- Seeing other members' copilot chats.
+
+## Later
+
+- Gas: MPG and tank size, when to fill up, cost split per person.
+- Weather at arrival for each overnight town.
+- Roles (viewer-only members, owner who can remove people).
+- Custom domain for the whole site (needed for invites anyway).
+- Photos or notes per stop, a trip journal after the trip.
+
+## Build order
+
+Each step is its own set of commits, tested before the next.
+
+1. Copy MP3 code, one labeled commit.
+2. Vercel project + new look shell (fonts, colors, layout) with the MP3 planner inside it.
+3. Leaflet map + Search any place + click to add.
+4. Day grouping, daily limit, warnings.
+5. Supabase: auth, tables, RLS, My trips, saving stops.
+6. Copilot: `api/copilot.js`, drawer, drafts, Adopt.
+7. Collaboration: invites + email, Realtime, activity, view link.
+8. Today page + location.
+9. Driving log.
+10. Intro video, cockpit and glovebox.
+11. Tests, user test, README.
