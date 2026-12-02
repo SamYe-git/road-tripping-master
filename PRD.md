@@ -21,6 +21,7 @@ Built from my Mini Project 3 (`SamYe-git/road-trip-planner`, copied in the first
 | One copilot box that makes a plan | **Private copilot chat per person**, with drafts you adopt; also works mid-trip on the remaining days | Planning is a conversation, and plans change on the road. Each person's chat stays private; only the adopted plan is shared. |
 | (not in proposal) | **Today page** on the phone, using the phone's location | The app is used in two moments: before the trip and during it. |
 | (not in proposal) | **Intro animation** (desktop, first visit) | Gives the app its own identity; replaces MP3's pixel cab. |
+| Find along the road with Overpass (as in MP3) | **Find along the road with Geoapify Places**, through `api/places.js` | The public Overpass servers refused, timed out or returned 504 on route searches, so it never showed results. |
 
 ## Course requirements (checklist)
 
@@ -75,7 +76,7 @@ Layout (desktop): top bar, day cards on the left, map in the center, copilot dra
   - Route line colored by day, numbered stop pins, a bed icon on overnight stops.
   - A floating **Search any place** box (Photon): addresses, restaurants, parks, trailheads, not just towns. Suggestions after 3 letters, about 300 ms after typing stops, up to 5, each with name and "city, state". Picking one adds it as a stop in the best gap of the route (the one that adds the least drive time), as a Quick stop.
   - Click the map to add a stop there, named by Photon reverse lookup.
-- **Find along the road** (MP3's feature, now with more categories): Gas, Food, Coffee, Rest area, Hotel, Sights, Campground, Grocery. Same Overpass approach as MP3.
+- **Find along the road** (MP3's feature, now with more categories): Gas, Food, Coffee, Hotel, Sights, Camping, Grocery. Points every ~5 miles along the road (first 150 miles), a 4 km circle around each, up to 15 results spread evenly along the road. Places come from Geoapify through `api/places.js`. (MP3 used Overpass, whose public servers are overloaded.)
 - **Activity line:** the newest change by anyone, e.g. "Alex added Buc-ee's · 2 min ago". Click for the last 20 changes.
 - **Live updates:** changes from other members appear without reloading.
 
@@ -136,7 +137,7 @@ Layout (desktop): top bar, day cards on the left, map in the center, copilot dra
 |---|---|---|
 | OSRM `router.project-osrm.org` | Leg drive times, distances, route shapes | No |
 | Photon `photon.komoot.io` | Search any place, reverse lookup | No |
-| Overpass `overpass-api.de` | Find along the road | No |
+| Geoapify Places | Find along the road, only from `api/places.js` | Key in Vercel only |
 | Leaflet (pinned version) + map tiles | Map. Idea: Stamen Watercolor tiles from Stadia Maps (domain-authorized, no key in code) with a labels layer. TODO: test look and limits | Domain registered with Stadia |
 | OpenRouter | Copilot model, only from `api/copilot.js`. TODO: model name | Key in Vercel only |
 | Resend | Invite emails, only from `api/invite.js`. Needs a verified domain. TODO: domain | Key in Vercel only |
