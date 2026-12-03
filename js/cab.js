@@ -1,5 +1,5 @@
 // Screen 1: the pixel cab. Pure decoration, except the glovebox, which hands over to the
-// Trip archive in app.js through window.pixelCab.onOpen.
+// Trip archive in main.js through window.pixelCab.onOpen.
 (function () {
   'use strict';
 
