@@ -59,8 +59,9 @@ async function searchPlaces(q, near) {
 }
 
 // The place at a point, or null when Photon knows nothing there. Throws on a failed request.
+// The point is rounded to 4 decimals (about 11 m) before it is sent.
 async function placeAt(lat, lon) {
-  var response = await fetch(PHOTON_URL + '/reverse?limit=1&lang=en&lat=' + lat + '&lon=' + lon);
+  var response = await fetch(PHOTON_URL + '/reverse?limit=1&lang=en&lat=' + lat.toFixed(4) + '&lon=' + lon.toFixed(4));
   if (!response.ok) throw new Error('Photon HTTP ' + response.status);
   var data = await response.json();
   return (data.features || [])[0] || null;
@@ -158,22 +159,32 @@ export function placeSearch(input, list, err, near) {
     list.replaceChildren();
     clearErr();
   };
-  // Use my location: picks the place Photon finds where you are, with Photon's coordinates for it.
-  // The device's reading goes only to Photon's reverse lookup and is dropped when this ends.
-  // button shows that it's working.
+  // Use my location: replaces the pick with the place Photon finds where you are, with Photon's
+  // coordinates for it. The device's reading goes only to Photon's reverse lookup and is dropped
+  // when this ends. button shows that it's working.
   field.locate = async function (button) {
     clearErr();
     if (!navigator.geolocation) { showErr('This browser can’t share your location. Type a place instead.'); return; }
+    var before = field.picked;
+    field.picked = null;      // while reading, there is no Start to route from (Plan trip says so)
+    clearTimeout(timer);
+    list.replaceChildren();
+    var mine = ++latest;      // typing, picking or restoring a trip meanwhile wins over this reading
     var text = button.textContent;
     button.disabled = true;
     button.textContent = 'Finding you…';
     var here = null;
     try {
       here = await currentPosition();
+      if (mine !== latest) return;
       var f = await placeAt(here.lat, here.lon);
-      if (f) field.set(placeOf(f, true));
-      else showErr('Couldn’t find a place where you are. Type a place instead.');
+      if (mine !== latest) return;
+      if (f) { field.set(placeOf(f, true)); return; }
+      field.picked = before;  // nothing found: the field still shows the old place, so keep it
+      showErr('Couldn’t find a place where you are. Type a place instead.');
     } catch (e) {
+      if (mine !== latest) return;
+      field.picked = before;
       if (here) showErr('Search isn’t working right now. Try again.');
       else if (e.code === 1) showErr('Location is off for this site. Type a place instead.');
       else showErr('Couldn’t find your location. Type a place instead.');
