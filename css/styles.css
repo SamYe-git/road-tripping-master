@@ -116,8 +116,16 @@ h1 em { font-style: normal; color: var(--truck-red); }
 .pick { font: 600 14px var(--font-body); background: transparent; color: var(--graphite); border: 1.5px solid var(--graphite); border-radius: var(--radius); padding: 5px 10px; cursor: pointer; text-align: left; overflow-wrap: anywhere; }
 .pick span { display: block; font: 400 12px var(--font-data); color: var(--graphite-soft); }
 .pick:hover { background: var(--paper-2); }
-.locate { align-self: flex-start; font: 600 13px var(--font-body); background: transparent; color: var(--graphite); border: 0; padding: 2px 0; text-decoration: underline; cursor: pointer; }
-.locate:disabled { color: var(--graphite-soft); cursor: default; }
+
+/* Use my location: a crosshair icon button inside the right edge of the Start input */
+.input-wrap { position: relative; display: flex; }
+.input-wrap input { flex: 1; padding-right: 44px; }
+.locate { position: absolute; top: 50%; right: 0; transform: translateY(-50%); width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; background: transparent; color: var(--graphite-soft); cursor: pointer; }
+.locate:hover { color: var(--graphite); }
+.locate:disabled { cursor: default; }
+.locate svg { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; }
+.locate[aria-busy="true"] svg { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg) } }
 .hint { margin: 0; font-family: var(--font-hand); color: var(--graphite-soft); font-size: 15px; }
 .btn-solid { font: 600 14px var(--font-body); background: var(--truck-red); color: var(--paper); border: 0; border-radius: var(--radius); padding: 9px 16px; cursor: pointer; }
 
@@ -217,8 +225,8 @@ h1 em { font-style: normal; color: var(--truck-red); }
   .route { width: 80%; }
   .stop { width: 88%; }
   .road .truck { width: 110px; }
-  .pick, .locate { min-height: 44px; }
+  .pick { min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sheet.opening, .loading .truck, .dashline, .tray, .map-card { animation: none; }
+  .sheet.opening, .loading .truck, .dashline, .tray, .map-card, .locate[aria-busy="true"] svg { animation: none; }
 }

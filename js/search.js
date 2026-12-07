@@ -161,7 +161,7 @@ export function placeSearch(input, list, err, near) {
   };
   // Use my location: replaces the pick with the place Photon finds where you are, with Photon's
   // coordinates for it. The device's reading goes only to Photon's reverse lookup and is dropped
-  // when this ends. button shows that it's working.
+  // when this ends. button (the crosshair) is disabled and its icon spins while it works.
   field.locate = async function (button) {
     clearErr();
     if (!navigator.geolocation) { showErr('This browser can’t share your location. Type a place instead.'); return; }
@@ -170,9 +170,10 @@ export function placeSearch(input, list, err, near) {
     clearTimeout(timer);
     list.replaceChildren();
     var mine = ++latest;      // typing, picking or restoring a trip meanwhile wins over this reading
-    var text = button.textContent;
+    var label = button.getAttribute('aria-label');
     button.disabled = true;
-    button.textContent = 'Finding you…';
+    button.setAttribute('aria-busy', 'true');
+    button.setAttribute('aria-label', 'Finding your location…');
     var here = null;
     try {
       here = await currentPosition();
@@ -190,7 +191,8 @@ export function placeSearch(input, list, err, near) {
       else showErr('Couldn’t find your location. Type a place instead.');
     } finally {
       button.disabled = false;
-      button.textContent = text;
+      button.removeAttribute('aria-busy');
+      button.setAttribute('aria-label', label);
     }
   };
   return field;

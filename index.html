@@ -79,10 +79,15 @@
 
       <form class="controls" id="tripForm" novalidate>
         <div class="field">
-          <label for="from">Start</label><input id="from" autocomplete="off">
+          <label for="from">Start</label>
+          <div class="input-wrap">
+            <input id="from" autocomplete="off">
+            <button type="button" class="locate" id="useLoc" aria-label="Use my location" title="Use my location">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+            </button>
+          </div>
           <div class="results" id="fromResults" aria-live="polite"></div>
           <span class="err" id="fromErr" hidden></span>
-          <button type="button" class="locate" id="useLoc">Use my location</button>
         </div>
         <div class="field">
           <label for="to">Destination</label><input id="to" autocomplete="off">
