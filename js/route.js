@@ -1,6 +1,14 @@
-// OSRM: drive times, distances and road shapes
+// OSRM: drive times, distances and road shapes, and the miles and duration labels
 
 var OSRM_URL = 'https://router.project-osrm.org/route/v1/driving/';
+
+export function miles(m) { return Math.round(m / 1609.34) + ' mi'; }
+
+export function duration(s) {
+  var min = Math.round(s / 60), h = Math.floor(min / 60), r = min % 60;
+  if (!h) return r + ' min';
+  return h + ' h ' + r + ' min';
+}
 
 // OSRM wants longitude first: lon,lat;lon,lat;...
 function routeUrl(list) {

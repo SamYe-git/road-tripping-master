@@ -1,20 +1,6 @@
-// Pure trip logic: formatting, arrival and leave times, Google Maps links. No DOM, no fetch.
+// Pure trip logic: arrival and leave times, validation, Google Maps links. No DOM, no fetch.
 
-export function miles(m) { return Math.round(m / 1609.34) + ' mi'; }
-
-export function duration(s) {
-  var min = Math.round(s / 60), h = Math.floor(min / 60), r = min % 60;
-  if (!h) return r + ' min';
-  return h + ' h ' + r + ' min';
-}
-
-// Miles between two [lon, lat] points
-export function milesBetween(a, b) {
-  var rad = Math.PI / 180;
-  var dLat = (b[1] - a[1]) * rad, dLon = (b[0] - a[0]) * rad;
-  var h = Math.pow(Math.sin(dLat / 2), 2) + Math.cos(a[1] * rad) * Math.cos(b[1] * rad) * Math.pow(Math.sin(dLon / 2), 2);
-  return 2 * 3958.8 * Math.asin(Math.sqrt(h));
-}
+// ---------- Arrival and leave times ----------
 
 // "9:40 AM", or "Sat 1:15 AM" when it's no longer the departure day
 export function clock(d, startDay) {
@@ -72,6 +58,15 @@ export function stopTimes(stops, legs, leave) {
     x.leave = t;
     x.leaveDay = depart;
     return x;
+  });
+}
+
+// ---------- Validation ----------
+
+// A saved trip's stops: at least two, each with a name and a position
+export function validStops(list) {
+  return Array.isArray(list) && list.length >= 2 && list.every(function (s) {
+    return s && typeof s.lat === 'number' && typeof s.lon === 'number' && typeof s.name === 'string';
   });
 }
 

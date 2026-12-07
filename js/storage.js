@@ -1,13 +1,9 @@
-// Saved trips (localStorage, as in MP3; moves to Supabase in build step 5)
+// Saved trips in localStorage (temporary, as in MP3; replaced by Supabase in build step 5)
+
+import { validStops } from './plan.js';
 
 var TRIPS_KEY = 'roadTrips';
 var OLD_KEY = 'roadTrip';     // the single saved trip from before the archive
-
-function validStops(list) {
-  return Array.isArray(list) && list.length >= 2 && list.every(function (s) {
-    return s && typeof s.lat === 'number' && typeof s.lon === 'number' && typeof s.name === 'string';
-  });
-}
 
 // Every saved trip, oldest first. null when storage is blocked.
 export function readTrips() {

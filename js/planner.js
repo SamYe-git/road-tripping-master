@@ -1,10 +1,10 @@
-// The route list on the Plan page: stop cards, legs, arrival and leave times
+// The planner on Screen 2: the trip, its route, the stop cards and legs, arrival and leave times
 
 import { el, panel, typePills } from './ui.js';
-import { miles, duration, clock, stayErrText, stopTimes, legUrl, routeMapsUrl } from './plan.js';
-import { getRoute } from './route.js';
-import { addCard } from './along.js';
-import { saveTrip } from './data.js';
+import { clock, stayErrText, stopTimes, legUrl, routeMapsUrl } from './plan.js';
+import { getRoute, miles, duration } from './route.js';
+import { addCard } from './addstop.js';
+import { saveTrip } from './storage.js';
 
 // The whole trip lives here. Change it, then call render().
 export var trip = {

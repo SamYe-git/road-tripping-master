@@ -2,8 +2,8 @@
 
 import { el } from './ui.js';
 import { townField } from './search.js';
-import { trip, routeTrip, clearTrip } from './days.js';
-import { readTrips, moveOldTrip } from './data.js';
+import { trip, routeTrip, clearTrip } from './planner.js';
+import { readTrips, moveOldTrip } from './storage.js';
 
 var cab = document.getElementById('cab');
 var sheet = document.getElementById('sheet');
