@@ -1,7 +1,7 @@
-// The add-stop card that opens in a leg's gap: Search a town, or Find along the road
+// The add-stop card that opens in a leg's gap: Search a place, or Find along the road
 
 import { el, typePills } from './ui.js';
-import { townSearch } from './search.js';
+import { placeSearch } from './search.js';
 import { CATEGORIES, SEARCH_MILES, legShape, findPlaces } from './along.js';
 
 // The note card that opens in leg i's gap. onAdd gets the new stop list; onCancel closes the card.
@@ -9,39 +9,41 @@ export function addCard(stops, legs, i, onAdd, onCancel) {
   var box = el('div', 'addcard');
   box.appendChild(el('h4', null, 'Add a stop between ' + stops[i].name + ' and ' + stops[i + 1].name));
 
-  // Tabs: Search a town / Find along this leg
+  // Tabs: Search a place / Find along this leg
   var tabs = el('div', 'tabs');
   tabs.setAttribute('role', 'tablist');
-  var townTab = el('button', 'tab', 'Search a town');
+  var searchTab = el('button', 'tab', 'Search a place');
   var alongTab = el('button', 'tab', 'Find along the road');
-  [townTab, alongTab].forEach(function (t) {
+  [searchTab, alongTab].forEach(function (t) {
     t.type = 'button';
     t.setAttribute('role', 'tab');
     tabs.appendChild(t);
   });
   box.appendChild(tabs);
 
-  // Tab 1: town search, unchanged
-  var townPane = el('div', 'pane');
-  var lab = el('label', null, 'Town or place');
+  // Tab 1: place search, ranked near the middle of the leg
+  var searchPane = el('div', 'pane');
+  var lab = el('label', null, 'Place or address');
   lab.htmlFor = 'addq';
-  townPane.appendChild(lab);
+  searchPane.appendChild(lab);
   var input = el('input');
   input.id = 'addq';
   input.autocomplete = 'off';
-  townPane.appendChild(input);
+  searchPane.appendChild(input);
   var list = el('div', 'results');
   list.setAttribute('aria-live', 'polite');
-  townPane.appendChild(list);
+  searchPane.appendChild(list);
   var err = el('p', 'err');
   err.hidden = true;
-  townPane.appendChild(err);
+  searchPane.appendChild(err);
 
-  var town = townSearch(input, list, err);
+  var search = placeSearch(input, list, err, function () {
+    return { lat: (stops[i].lat + stops[i + 1].lat) / 2, lon: (stops[i].lon + stops[i + 1].lon) / 2 };
+  });
 
   var choice = { type: 'stay' };
-  townPane.appendChild(typePills(choice, function () {}));
-  box.appendChild(townPane);
+  searchPane.appendChild(typePills(choice, function () {}));
+  box.appendChild(searchPane);
 
   // Tab 2: find along this leg
   var alongPane = el('div', 'pane');
@@ -64,7 +66,7 @@ export function addCard(stops, legs, i, onAdd, onCancel) {
 
   var shape = null;      // the leg's sampled points, fetched once per open card
   var started = false;   // the shape fetch starts the first time the tab opens
-  var picked = null;     // { name, region, lat, lon } of the picked place
+  var picked = null;     // { name, label, lat, lon } of the picked place
 
   function setBusy(on) {
     cats.querySelectorAll('.chip').forEach(function (c) { c.disabled = on; });
@@ -106,7 +108,7 @@ export function addCard(stops, legs, i, onAdd, onCancel) {
       b.setAttribute('aria-pressed', 'false');
       b.appendChild(el('span', null, (p.brand ? p.brand + ' · ' : '') + 'mile ' + Math.round(p.mile) + ' of ' + legMiles));
       b.addEventListener('click', function () {
-        picked = { name: p.name, region: cat.label, lat: p.lat, lon: p.lon };
+        picked = { name: p.name, label: cat.label, lat: p.lat, lon: p.lon };
         places.querySelectorAll('.place').forEach(function (r) { r.setAttribute('aria-pressed', String(r === b)); });
         placeErr.hidden = true;
       });
@@ -126,14 +128,14 @@ export function addCard(stops, legs, i, onAdd, onCancel) {
   });
 
   function showTab(along) {
-    townTab.setAttribute('aria-selected', String(!along));
+    searchTab.setAttribute('aria-selected', String(!along));
     alongTab.setAttribute('aria-selected', String(along));
-    townPane.hidden = along;
+    searchPane.hidden = along;
     alongPane.hidden = !along;
     placeErr.hidden = true;
     if (along && !started) { started = true; look(null); }
   }
-  townTab.addEventListener('click', function () { showTab(false); });
+  searchTab.addEventListener('click', function () { showTab(false); });
   alongTab.addEventListener('click', function () { showTab(true); });
 
   var row = el('div', 'addrow');
@@ -145,8 +147,8 @@ export function addCard(stops, legs, i, onAdd, onCancel) {
       if (!picked) { placeErr.hidden = false; return; }
       next.splice(i + 1, 0, Object.assign({}, picked, { type: placeChoice.type, minutes: null, leaveOn: null }));
     } else {
-      if (!town.picked) { town.invalid('Pick a town from the list first.'); return; }
-      next.splice(i + 1, 0, Object.assign({}, town.picked, { type: choice.type, minutes: null, leaveOn: null }));
+      if (!search.picked) { search.invalid('Pick a place from the list first.'); return; }
+      next.splice(i + 1, 0, Object.assign({}, search.picked, { type: choice.type, minutes: null, leaveOn: null }));
     }
     onAdd(next);
   });

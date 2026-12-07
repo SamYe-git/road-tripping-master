@@ -8,7 +8,7 @@ import { saveTrip } from './storage.js';
 
 // The whole trip lives here. Change it, then call render().
 export var trip = {
-  stops: [],                  // { name, label, lat, lon }
+  stops: [],                  // { name, label, lat, lon }, label is "Austin, TX" (or the category of a place found along the road)
   legs: [],                   // { distance (m), duration (s) }, legs[i] goes from stops[i] to stops[i + 1]
   total: { distance: 0, duration: 0 },
   openLeg: -1,                // which leg's add-stop card is open, -1 for none
@@ -166,7 +166,8 @@ function render() {
   stops.forEach(function (s, i) {
     var card = el('article', 'stop');
     card.appendChild(el('span', 'num', String(i + 1)));
-    card.appendChild(el('h3', null, s.region ? s.name + ', ' + s.region : s.name));
+    card.appendChild(el('h3', null, s.name));
+    if (s.label) card.appendChild(el('p', 'where', s.label));
 
     var middle = i > 0 && i < stops.length - 1;
     var stay = middle && s.type === 'stay';

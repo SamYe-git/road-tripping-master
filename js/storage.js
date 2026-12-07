@@ -12,8 +12,18 @@ export function readTrips() {
   var list;
   try { list = JSON.parse(raw); } catch (e) { list = null; } // unreadable: start a fresh list
   if (!Array.isArray(list)) return [];
-  return list.filter(function (t) { return t && t.id != null && validStops(t.stops); })
+  list = list.filter(function (t) { return t && t.id != null && validStops(t.stops); })
     .sort(function (a, b) { return String(a.savedAt).localeCompare(String(b.savedAt)); });
+  list.forEach(function (t) { t.stops.forEach(oldLabel); });
+  return list;
+}
+
+// Stops saved before place search had a region: "TX" on a town (whose label was the long
+// "Austin, Texas, United States"), the category on a place found along the road
+function oldLabel(s) {
+  if (!('region' in s)) return;
+  if (s.region) s.label = s.label ? s.name + ', ' + s.region : s.region;
+  delete s.region;
 }
 
 // Moves the old single saved trip into the list, once
@@ -39,7 +49,7 @@ export function saveTrip(id, leave, stops, legs, total) {
     savedAt: new Date().toISOString(),
     leave: leave,
     stops: stops.map(function (s) {
-      return { name: s.name, region: s.region, label: s.label, lat: s.lat, lon: s.lon, type: s.type, minutes: s.minutes, leaveOn: s.leaveOn };
+      return { name: s.name, label: s.label, lat: s.lat, lon: s.lon, type: s.type, minutes: s.minutes, leaveOn: s.leaveOn };
     }),
     legs: { count: legs.length, miles: Math.round(total.distance / 1609.34) }
   };

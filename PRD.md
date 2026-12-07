@@ -76,6 +76,8 @@ Layout (desktop): top bar, day cards on the left, map in the center, copilot dra
   - Route line colored by day, numbered stop pins, a bed icon on overnight stops.
   - A floating **Search any place** box (Photon): addresses, restaurants, parks, trailheads, not just towns. Suggestions after 3 letters, about 300 ms after typing stops, up to 5, each with name and "city, state". Picking one adds it as a stop in the best gap of the route (the one that adds the least drive time), as a Quick stop.
   - Click the map to add a stop there, named by Photon reverse lookup.
+  - **Use my location**: takes one reading of the browser's location when I click it and sends it only to Photon `/reverse`. The place Photon returns becomes the trip's start, with Photon's coordinates for that place (not the device's), its name (street address first) and its label. The device's coordinates are then discarded.
+  - Search ranking never uses the device's location. Results are ranked near the other picked stop (Start or Destination), or the middle of the leg in the add-stop card; with no stop picked yet, they aren't ranked by place.
 - **Find along the road** (MP3's feature, now with more categories): Gas, Food, Coffee, Hotel, Sights, Camping, Grocery. Points every ~5 miles along the road (first 150 miles), a 4 km circle around each, up to 15 results spread evenly along the road. Places come from Geoapify through `api/places.js`. (MP3 used Overpass, whose public servers are overloaded.)
 - **Activity line:** the newest change by anyone, e.g. "Alex added Buc-ee's · 2 min ago". Click for the last 20 changes.
 - **Live updates:** changes from other members appear without reloading.
@@ -84,7 +86,7 @@ Layout (desktop): top bar, day cards on the left, map in the center, copilot dra
 
 - A drawer from the right, opened by the **Copilot** button. **Private**: my chat with it for this trip is saved, and only I can read it.
 - **Plan mode:** the first request builds the whole trip. Follow-ups change it: "night 2 somewhere with BBQ", "add a day at the Smokies", "make it 4 days".
-- **On the road:** it also gets my location, today's progress and the remaining plan, and only changes what's ahead: "we're 2 hours behind, where do we sleep tonight?", "somewhere to eat in the next hour?".
+- **On the road:** it does not get my live location. It gets the trip's progress from the plan: the last reached stop (with its `reached_at`), the current leg and the next stop, plus the remaining plan, and only changes what's ahead: "we're 2 hours behind, where do we sleep tonight?", "somewhere to eat in the next hour?".
 - **Drafts:** every change it proposes is a draft. The map shows the draft route dashed, the changed days are highlighted, and its "what changed" list shows on top. **Adopt** writes it to the shared trip; **Discard** drops it. If someone else changed the trip after the draft was made, Adopt says "Alex changed the trip since this draft. Make a new one?" with **Regenerate**.
 - **The model never decides drive times.** It returns place names; my code finds each place with Photon and computes every leg with OSRM. Days over the limit are shown in red, not hidden.
 - Only helps with road trips. Anything else: "I can only help plan this road trip."
@@ -110,7 +112,7 @@ Layout (desktop): top bar, day cards on the left, map in the center, copilot dra
 
 ### 6. Today page (phone first)
 
-- Asks for the phone's location when opened and when the app comes back to the front. My live location stays on my screen and is never shared. The only location ever saved is the spot of a driver swap or Park (see Driving log), so the log can name the place and measure miles.
+- Asks for the phone's location when opened and when the app comes back to the front. My live location is used only for: time left today, where my current coordinates, rounded to 4 decimals, are sent only to OSRM as the route's first point, at most once every 2 minutes and only when I've moved more than 0.5 mi since the last call; the spot saved in `drive_log` at a driver swap or Park (see Driving log), so the log can name the place and measure miles; and **Use my location** on the Plan page (one reading, sent only to Photon `/reverse`). It is never stored anywhere else; never sent to Supabase (except `drive_log`), OpenRouter, Geoapify or any other service; and never shared with other members.
 - From top to bottom:
   1. Tonight's stop in big type, then "3 h 20 m · 210 mi left today", and a progress bar for the day.
   2. **Next stop** card: name, distance and time left, expected arrival, and **Navigate** (opens Google Maps directions to it).
@@ -135,14 +137,14 @@ Layout (desktop): top bar, day cards on the left, map in the center, copilot dra
 
 | Service | Used for | Key? |
 |---|---|---|
-| OSRM `router.project-osrm.org` | Leg drive times, distances, route shapes | No |
+| OSRM `router.project-osrm.org` | Leg drive times, distances, route shapes; Today's time left, with my current coordinates (rounded to 4 decimals) as the route's first point, at most once every 2 minutes and only when I've moved more than 0.5 mi | No |
 | Photon `photon.komoot.io` | Search any place, reverse lookup | No |
 | Geoapify Places | Find along the road, only from `api/places.js` | Key in Vercel only |
 | Leaflet (pinned version) + map tiles | Map. Idea: Stamen Watercolor tiles from Stadia Maps (domain-authorized, no key in code) with a labels layer. TODO: test look and limits | Domain registered with Stadia |
 | OpenRouter | Copilot model, only from `api/copilot.js`. TODO: model name | Key in Vercel only |
 | Resend | Invite emails, only from `api/invite.js`. Needs a verified domain. TODO: domain | Key in Vercel only |
 | Supabase | Auth (email code), database, Realtime | Public anon key in the page; service key in Vercel only, if needed |
-| Browser Geolocation | Today page | Permission |
+| Browser Geolocation | Only: **Use my location** on the Plan page (one reading, sent only to Photon `/reverse`); Today's time left (sent only to OSRM, as above); `drive_log` at a driver swap or Park. Never stored anywhere else, never sent to Supabase (except `drive_log`), OpenRouter, Geoapify or any other service, never shared with other members | Permission |
 
 ### Supabase tables (all with RLS)
 
@@ -188,7 +190,7 @@ Layout (desktop): top bar, day cards on the left, map in the center, copilot dra
 | **Signed out** | Can plan in memory; Save shows "Sign in to save this trip"; My trips, Invite and Share are hidden. |
 | **Shared view** | Read-only plan and map, no edit buttons. Unshared or unknown link: "This trip isn't shared." |
 | **Not a member** | Opening a trip URL I'm not a member of: "You don't have access to this trip. Ask a member to invite you." |
-| **Location off** | Today page works without "left today"; note "Turn on location to see what's left of today." |
+| **Location off** | Today page works without "left today"; note "Turn on location to see what's left of today." Use my location: "Location is off for this site. Type a place instead." (or "Couldn't find your location. Type a place instead." when it times out, "Couldn't find a place where you are. Type a place instead." when Photon returns nothing). |
 | **Reduced motion** | No intro video, no animated transitions. |
 
 ## Checks
@@ -207,7 +209,7 @@ Layout (desktop): top bar, day cards on the left, map in the center, copilot dra
 12. Signed in as a third account, open the trip's URL: "You don't have access to this trip." In the Supabase SQL editor, as that user, selecting from `stops` returns no rows of that trip.
 13. On a phone (or DevTools sensors set to a point on the route): Today shows tonight's stop, time left and the next stop. Move the location to within 1 km of the next stop: it's marked reached.
 14. Swap driver to Alex, wait, Park: the Driving log shows Alex's hours and miles for today.
-15. Copilot on the road: with the location set mid-route, ask "we're 2 hours behind, where do we sleep tonight?": only the remaining days change.
+15. Copilot on the road: with a stop mid-route marked reached, ask "we're 2 hours behind, where do we sleep tonight?": only the remaining days change.
 
 ## Out of scope
 

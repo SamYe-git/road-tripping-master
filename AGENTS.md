@@ -62,13 +62,18 @@ Keep files under about 400 lines; split by feature if one grows past that.
 14. `api/copilot.js` and `api/invite.js` must check the caller's Supabase access token and that the caller is a member of the trip before doing anything. `api/invite.js` only sends for an invite row that already exists.
 15. Data sources, and only these:
     - OSRM `router.project-osrm.org` (coordinates longitude first; check `code === "Ok"`)
-    - Photon `photon.komoot.io`
+    - Photon `photon.komoot.io` (place search and reverse lookup)
     - Geoapify Places, only from `api/places.js` (key in Vercel only), for Find along the road. Not Overpass: its public servers are overloaded.
     - Map tiles as in `DESIGN.md`, with their attribution
     - OpenRouter, only from `api/copilot.js`
     - Resend, only from `api/invite.js`
     - Supabase
-    - Browser Geolocation (Today page only). The live location is never stored or sent anywhere, except the one point saved in `drive_log` at a Swap driver or Park.
+    - Browser Geolocation. The live location is used only for:
+      - (a) **Use my location** on the Plan page: one reading when I click it, sent only to Photon `/reverse`.
+      - (b) The Today page's time left: the current coordinates, rounded to 4 decimals, are sent only to OSRM as the route's first point, at most once every 2 minutes and only when I've moved more than 0.5 mi since the last call.
+      - (c) `drive_log`: saved only at a Swap driver or Park.
+
+      It is never stored anywhere else; never sent to Supabase (except `drive_log`), OpenRouter, Geoapify or any other service; and never shared with other members.
 16. **Drive times never come from the model.** The copilot returns place names; the code finds them with Photon and times every leg with OSRM.
 
 ## Code rules

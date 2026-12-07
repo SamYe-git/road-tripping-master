@@ -1,7 +1,7 @@
 // Start-up: the two screens, the trip form and the glovebox trip archive
 
 import { el } from './ui.js';
-import { townField } from './search.js';
+import { placeField } from './search.js';
 import { trip, routeTrip, clearTrip } from './planner.js';
 import { readTrips, moveOldTrip } from './storage.js';
 
@@ -29,8 +29,11 @@ function foldMap() {
 
 document.getElementById('foldMap').addEventListener('click', foldMap);
 
-var start = townField('from');
-var dest = townField('to');
+// Each field ranks its results near the other picked stop
+var start = placeField('from', function () { return dest.picked; });
+var dest = placeField('to', function () { return start.picked; });
+
+document.getElementById('useLoc').addEventListener('click', function (e) { start.locate(e.currentTarget); });
 
 // Clears Screen 2 for a new trip. The trip that was there stays in the archive.
 function newTrip() {

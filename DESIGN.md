@@ -113,6 +113,9 @@ Focus everywhere: `3px solid var(--focus)`, offset `2px`. With `prefers-reduced-
 
 **Inputs.** `--paper-raised`, `1px --line` border, `--radius` 8px, 44px tall, `--t-body`. Label above in `--t-label`. Focus: border `--ink` plus the focus outline. Invalid: border `--warn`, message below in `--warn` 14px. Date and time fields are styled the same (no raw browser look: custom calendar icon, same font).
 
+**Trip form.** Start, Destination and Leave are inputs as above.
+- **Use my location:** an icon button inside the right edge of the Start input: a crosshair line icon (20px, 1.75px stroke, `--ink-soft`, hover `--ink`) with a 44px tap target; the input gets enough right padding that text never runs under it. `aria-label` and tooltip "Use my location". While the location is being read, the button is disabled and the icon spins (it stays still with `prefers-reduced-motion`). Errors show under the input like an invalid input's message (`--warn`, 14px). Same on phone and desktop. It replaces the underlined "Use my location" text link.
+
 **Day card.** On the `--paper-sunk` list, cards are `--paper-raised`, `--radius`, `--shadow-1`, padding 16px, 12px apart.
 - Header row: day badge (pill in the day's color, `DAY 2` in `--t-label` white), the date in `--ink-soft` 14px.
 - Title: "Little Rock → Memphis" in `--font-ui` 18px 600.
