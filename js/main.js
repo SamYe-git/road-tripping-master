@@ -1,33 +1,31 @@
-// Start-up: the two screens, the trip form and the glovebox trip archive
+// Start-up: the cab and the Plan page, the trip form and the glovebox trip archive
 
 import { el } from './ui.js';
 import { placeField } from './search.js';
 import { trip, routeTrip, clearTrip } from './planner.js';
 import { readTrips, moveOldTrip } from './storage.js';
+import { nextFullHour } from './plan.js';
 
 var cab = document.getElementById('cab');
-var sheet = document.getElementById('sheet');
+var plan = document.getElementById('plan');
 var cabCanvas = document.getElementById('cabCanvas');
 var leaveInput = document.getElementById('leave');
 
-// Screen 1 -> Screen 2: hide the cab, show the sheet and replay the unfold animation
+// Cab -> Plan page
 function openMap() {
   cab.hidden = true;
-  sheet.hidden = false;
-  sheet.classList.remove('opening');
-  void sheet.offsetWidth; // restart the animation on every open
-  sheet.classList.add('opening');
+  plan.hidden = false;
   document.getElementById('from').focus({ preventScroll: true });
 }
 
-// Screen 2 -> Screen 1
-function foldMap() {
-  sheet.hidden = true;
+// My trips: back to the cab and its glovebox archive (until the My trips page)
+function showCab() {
+  plan.hidden = true;
   cab.hidden = false;
   cabCanvas.focus();
 }
 
-document.getElementById('foldMap').addEventListener('click', foldMap);
+document.getElementById('myTrips').addEventListener('click', showCab);
 
 // Each field ranks its results near the other picked stop
 var start = placeField('from', function () { return dest.picked; });
@@ -35,12 +33,12 @@ var dest = placeField('to', function () { return start.picked; });
 
 document.getElementById('useLoc').addEventListener('click', function (e) { start.locate(e.currentTarget); });
 
-// Clears Screen 2 for a new trip. The trip that was there stays in the archive.
+// Clears the Plan page for a new trip. The trip that was there stays in the archive.
 function newTrip() {
   clearTrip();
   start.set(null);
   dest.set(null);
-  leaveInput.value = '';
+  leaveInput.value = nextFullHour(new Date());
 }
 
 document.getElementById('newTrip').addEventListener('click', newTrip);
@@ -148,7 +146,7 @@ tray.addEventListener('keydown', function (e) {
   pick(k);
 });
 
-// Unfold map: the picked trip on Screen 2, routed again, or an empty form for + NEW TRIP
+// Unfold map: the picked trip on the Plan page, routed again, or an empty form for + NEW TRIP
 function unfold() {
   var t = shelfTrips[pickedCard];
   closeTray();
@@ -164,4 +162,5 @@ function unfold() {
 
 document.getElementById('unfold').addEventListener('click', unfold);
 
+leaveInput.value = nextFullHour(new Date());
 moveOldTrip();

@@ -7,7 +7,7 @@ export function miles(m) { return Math.round(m / 1609.34) + ' mi'; }
 export function duration(s) {
   var min = Math.round(s / 60), h = Math.floor(min / 60), r = min % 60;
   if (!h) return r + ' min';
-  return h + ' h ' + r + ' min';
+  return h + ' h ' + r + ' m';
 }
 
 // OSRM wants longitude first: lon,lat;lon,lat;...

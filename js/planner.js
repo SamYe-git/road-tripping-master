@@ -1,6 +1,6 @@
-// The planner on Screen 2: the trip, its route, the stop cards and legs, arrival and leave times
+// The planner on the Plan page: the trip, its route, the stop rows and legs, arrival and leave times
 
-import { el, panel, typePills } from './ui.js';
+import { el, icon, warnBox, loadingBox, typePills, dateField } from './ui.js';
 import { clock, stayErrText, stopTimes, legUrl, routeMapsUrl } from './plan.js';
 import { getRoute, miles, duration } from './route.js';
 import { addCard } from './addstop.js';
@@ -15,9 +15,9 @@ export var trip = {
   currentId: null             // the saved entry the trip saves into, null until it first saves
 };
 
-var sheet = document.getElementById('sheet');
+var tripName = document.getElementById('tripName');
 var routeEl = document.getElementById('route');
-var planBtn = document.querySelector('#tripForm .btn-solid');
+var planBtn = document.getElementById('planBtn');
 var routeLink = document.getElementById('routeLink');
 var leaveInput = document.getElementById('leave');
 var timeEls = [];             // per stop: { arrive, earliest, leave, stayErr, arrival, day } filled by render() and updateTimes()
@@ -25,9 +25,8 @@ var timeEls = [];             // per stop: { arrive, earliest, leave, stayErr, a
 // Routes the given stops. Only on success do they become the trip; on failure the trip stays as it was.
 export async function routeTrip(next) {
   trip.openLeg = -1;
-  sheet.classList.add('loading');
   planBtn.disabled = true;
-  panel(routeEl, 'loading', 'Plotting your route…', 'Finding each stop and timing every drive.');
+  routeEl.replaceChildren(loadingBox('Plotting your route. Finding each stop and timing every drive…'));
   try {
     var r = await getRoute(next);
     trip.stops = next;
@@ -35,9 +34,8 @@ export async function routeTrip(next) {
     trip.total = r.total;
     render();
   } catch (e) {
-    panel(routeEl, 'error', 'Couldn’t reach the route service', 'Check your connection, then try again. Your stops are still here.', 'Try again', function () { routeTrip(next); });
+    routeEl.replaceChildren(warnBox('Couldn’t reach the route service. Check your connection, then try again. Your stops are still here.', function () { routeTrip(next); }));
   } finally {
-    sheet.classList.remove('loading');
     planBtn.disabled = false;
   }
 }
@@ -51,19 +49,13 @@ export function clearTrip() {
   trip.openLeg = -1;
   routeEl.replaceChildren();
   routeLink.hidden = true;
+  nameTrip();
 }
 
-// Dashed pencil arrow between two stop cards, curving toward the next card
-function arrow(flip) {
-  var ns = 'http://www.w3.org/2000/svg';
-  var s = document.createElementNS(ns, 'svg');
-  s.setAttribute('viewBox', '0 0 300 74');
-  s.setAttribute('preserveAspectRatio', 'none');
-  s.setAttribute('aria-hidden', 'true');
-  var p = document.createElementNS(ns, 'path');
-  p.setAttribute('d', flip ? 'M250 4 C230 40 120 30 60 66 M60 66 l18 -2 M60 66 l4 -16' : 'M50 4 C70 40 180 30 240 66 M240 66 l-18 -2 M240 66 l-4 -16');
-  s.appendChild(p);
-  return s;
+// The top bar's trip name: "New trip" until the trip has a start and a destination
+function nameTrip() {
+  var s = trip.stops;
+  tripName.textContent = s.length > 1 ? s[0].name + ' → ' + s[s.length - 1].name : 'New trip';
 }
 
 // Shows every arrival and leave time. Only touches the time text, so a field being typed in keeps its focus.
@@ -76,7 +68,7 @@ function updateTimes() {
     e.arrival = x.arrival;
     e.day = x.day;
     if (i > 0) {
-      if (x.arrival != null) e.arrive.textContent = 'Arrive ' + clock(new Date(x.arrival), x.day);
+      if (x.arrival != null) e.arrive.textContent = clock(new Date(x.arrival), x.day);
       else e.arrive.textContent = x.unset ? 'Set a leave time' : '';
       e.arrive.classList.toggle('unset', x.unset);
       e.earliest.hidden = !x.earliest;
@@ -93,17 +85,18 @@ function updateTimes() {
 
 leaveInput.addEventListener('input', updateTimes);
 
-// The "min here" field on a middle stop
+// A Quick stop's minutes, as a "45 min" pill
 function minutesField(s) {
-  var wrap = el('label', 'mins');
+  var wrap = el('label', 'mins-pill');
   var input = el('input');
   input.type = 'number';
   input.min = '0';
   input.step = '1';
   input.inputMode = 'numeric';
+  input.setAttribute('aria-label', 'Minutes at ' + s.name);
   input.value = s.minutes == null ? '' : String(s.minutes);
   wrap.appendChild(input);
-  wrap.appendChild(document.createTextNode(' min here'));
+  wrap.appendChild(document.createTextNode('min'));
   var err = el('p', 'err', 'Enter minutes as 0 or more.');
   err.hidden = true;
 
@@ -125,12 +118,12 @@ function minutesField(s) {
 
 // The "Leave on" field on a Stay
 function leaveOnField(s, i) {
-  var wrap = el('label', 'mins');
-  wrap.appendChild(document.createTextNode('Leave on '));
+  var wrap = el('label', 'field');
+  wrap.appendChild(el('span', 'label', 'Leave on'));
   var input = el('input');
   input.type = 'datetime-local';
   input.value = s.leaveOn || '';
-  wrap.appendChild(input);
+  wrap.appendChild(dateField(input));
   var err = el('p', 'err');
   err.hidden = true;
 
@@ -149,100 +142,139 @@ function leaveOnField(s, i) {
   return { label: wrap, err: err };
 }
 
-function render() {
-  var stops = trip.stops, legs = trip.legs;
-  routeEl.replaceChildren();
-  timeEls = [];
-
+// Total miles and drive time
+function summary() {
   var sum = el('div', 'summary');
-  [[miles(trip.total.distance), 'total'], [duration(trip.total.duration), 'driving']].forEach(function (x) {
+  [[miles(trip.total.distance), 'Total'], [duration(trip.total.duration), 'Driving']].forEach(function (x) {
     var d = el('div');
+    d.appendChild(el('span', 'label', x[1]));
     d.appendChild(el('b', null, x[0]));
-    d.appendChild(document.createTextNode(x[1]));
     sum.appendChild(d);
   });
-  routeEl.appendChild(sum);
+  return sum;
+}
 
+// One stop row: numbered circle (bed icon on a Stay), name, "city, ST", arrival time on the right
+function stopRow(s, i) {
+  var stops = trip.stops;
+  var middle = i > 0 && i < stops.length - 1;
+  var stay = middle && s.type === 'stay';
+  var row = el('article', 'stop');
+
+  var mark = el('span', 'mark');
+  if (stay) {
+    mark.appendChild(icon('bed', 14));
+    mark.setAttribute('role', 'img');
+    mark.setAttribute('aria-label', 'Stop ' + (i + 1) + ', overnight stay');
+  } else {
+    mark.textContent = String(i + 1);
+  }
+  row.appendChild(mark);
+
+  var body = el('div', 'stop-body');
+  body.appendChild(el('h3', null, s.name));
+  if (s.label) body.appendChild(el('p', 'where', s.label));
+  row.appendChild(body);
+
+  var e = {};
+  var time = el('div', 'stop-time');
+  if (i > 0) {
+    e.earliest = el('span', 'label', 'Earliest');
+    e.earliest.hidden = true;
+    e.arrive = el('span', 'clock');
+    time.appendChild(e.earliest);
+    time.appendChild(e.arrive);
+  }
+  row.appendChild(time);
+
+  if (middle) {
+    var x = el('button', 'icon-btn remove');
+    x.type = 'button';
+    x.setAttribute('aria-label', 'Remove ' + s.name);
+    x.appendChild(icon('close'));
+    x.addEventListener('click', function () {
+      routeTrip(stops.filter(function (_, k) { return k !== i; }));
+    });
+    row.appendChild(x);
+  }
+
+  var controls = el('div', 'stop-controls');
+  if (middle) {
+    // Switching type redraws the rows (no OSRM call) and keeps focus on the pill
+    controls.appendChild(typePills(s, function () {
+      render();
+      var b = routeEl.querySelectorAll('.stop')[i].querySelector('.chip[data-type="' + s.type + '"]');
+      if (b) b.focus();
+    }));
+  }
+  var mins = middle ? (stay ? leaveOnField(s, i) : minutesField(s)) : null;
+  if (mins) controls.appendChild(mins.label);
+  if (stay) e.stayErr = mins.err;
+  if (i < stops.length - 1 && !stay) {
+    e.leave = el('span', 'clock soft');
+    controls.appendChild(e.leave);
+  }
+  if (controls.children.length) row.appendChild(controls);
+  if (mins) row.appendChild(mins.err);
+
+  timeEls[i] = e;
+  return row;
+}
+
+// The connector under stop i: dashed line, "1 h 25 m · 68 mi", + and the Google Maps link
+function legRow(i) {
+  var a = trip.stops[i], b = trip.stops[i + 1], l = trip.legs[i];
+  var leg = el('div', 'leg');
+  leg.appendChild(el('span', 'rail'));
+  var info = el('div', 'leg-info');
+  info.appendChild(el('span', 'clock soft', duration(l.duration) + ' · ' + miles(l.distance)));
+
+  var plus = el('button', 'plus');
+  plus.type = 'button';
+  plus.setAttribute('aria-label', 'Add a stop between ' + a.name + ' and ' + b.name);
+  plus.setAttribute('aria-expanded', String(trip.openLeg === i));
+  var dot = el('span', 'plus-dot');
+  dot.appendChild(icon('plus', 16));
+  plus.appendChild(dot);
+  plus.addEventListener('click', function () {
+    trip.openLeg = trip.openLeg === i ? -1 : i;
+    render();
+    var q = document.getElementById('addq');
+    if (q) q.focus();
+  });
+  info.appendChild(plus);
+
+  var link = el('a', 'icon-btn');
+  link.href = legUrl(a, b);
+  link.target = '_blank';
+  link.rel = 'noopener';
+  link.title = 'Directions in Google Maps';
+  link.setAttribute('aria-label', 'Directions from ' + a.name + ' to ' + b.name + ' in Google Maps');
+  link.appendChild(icon('map'));
+  info.appendChild(link);
+
+  leg.appendChild(info);
+  return leg;
+}
+
+function render() {
+  var stops = trip.stops;
+  routeEl.replaceChildren(summary());
+  timeEls = [];
+
+  var card = el('div', 'route-card');
   stops.forEach(function (s, i) {
-    var card = el('article', 'stop');
-    card.appendChild(el('span', 'num', String(i + 1)));
-    card.appendChild(el('h3', null, s.name));
-    if (s.label) card.appendChild(el('p', 'where', s.label));
-
-    var middle = i > 0 && i < stops.length - 1;
-    var stay = middle && s.type === 'stay';
-    if (middle) {
-      // Switching type redraws the cards (no OSRM call) and keeps focus on the pill
-      card.appendChild(typePills(s, function () {
-        render();
-        var b = routeEl.querySelectorAll('.stop')[i].querySelector('.chip[data-type="' + s.type + '"]');
-        if (b) b.focus();
-      }));
-    }
-    var meta = el('div', 'meta');
-    var e = {};
-    if (i > 0) {
-      var arr = el('span');
-      e.earliest = el('span', 'earliest', 'earliest');
-      e.earliest.hidden = true;
-      e.arrive = el('span');
-      arr.appendChild(e.earliest);
-      arr.appendChild(e.arrive);
-      meta.appendChild(arr);
-    }
-    var mins = middle ? (stay ? leaveOnField(s, i) : minutesField(s)) : null;
-    if (mins) meta.appendChild(mins.label);
-    if (stay) e.stayErr = mins.err;
-    if (i < stops.length - 1 && !stay) {
-      e.leave = el('span');
-      meta.appendChild(e.leave);
-    }
-    timeEls[i] = e;
-    card.appendChild(meta);
-    if (mins) card.appendChild(mins.err);
-
-    if (middle) {
-      var x = el('button', 'remove', '×');
-      x.type = 'button';
-      x.setAttribute('aria-label', 'Remove ' + s.name);
-      x.addEventListener('click', function () {
-        routeTrip(stops.filter(function (_, k) { return k !== i; }));
-      });
-      card.appendChild(x);
-    }
-    routeEl.appendChild(card);
-
-    if (legs[i]) {
-      var leg = el('div', 'leg');
-      leg.appendChild(arrow(i % 2 === 1));
-      var mid = el('div', 'mid');
-      var label = el('div', 'label');
-      label.appendChild(el('b', null, duration(legs[i].duration) + ' · ' + miles(legs[i].distance)));
-      var a = el('a', null, 'Start directions in Google Maps ↗');
-      a.href = legUrl(s, stops[i + 1]);
-      a.target = '_blank';
-      a.rel = 'noopener';
-      label.appendChild(a);
-      mid.appendChild(label);
-      var plus = el('button', 'plus', '+');
-      plus.type = 'button';
-      plus.setAttribute('aria-label', 'Add a stop between ' + s.name + ' and ' + stops[i + 1].name);
-      plus.setAttribute('aria-expanded', String(trip.openLeg === i));
-      plus.addEventListener('click', function () {
-        trip.openLeg = trip.openLeg === i ? -1 : i;
-        render();
-        var q = document.getElementById('addq');
-        if (q) q.focus();
-      });
-      mid.appendChild(plus);
-      leg.appendChild(mid);
-      routeEl.appendChild(leg);
-      if (trip.openLeg === i) {
-        routeEl.appendChild(addCard(stops, legs, i, routeTrip, function () { trip.openLeg = -1; render(); }));
-      }
+    card.appendChild(stopRow(s, i));
+    if (!trip.legs[i]) return;
+    card.appendChild(legRow(i));
+    if (trip.openLeg === i) {
+      card.appendChild(addCard(stops, trip.legs, i, routeTrip, function () { trip.openLeg = -1; render(); }));
     }
   });
+  routeEl.appendChild(card);
+
   routeLink.href = routeMapsUrl(stops);
   routeLink.hidden = false;
+  nameTrip();
   updateTimes();
 }

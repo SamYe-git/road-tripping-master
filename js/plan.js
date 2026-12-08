@@ -61,6 +61,14 @@ export function stopTimes(stops, legs, leave) {
   });
 }
 
+// The default Leave: the next full hour from now, as a datetime-local value ("2026-12-07T15:00")
+export function nextFullHour(now) {
+  var d = new Date(now.getTime());
+  d.setMinutes(60, 0, 0);
+  function two(n) { return String(n).padStart(2, '0'); }
+  return d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()) + 'T' + two(d.getHours()) + ':00';
+}
+
 // ---------- Validation ----------
 
 // A saved trip's stops: at least two, each with a name and a position

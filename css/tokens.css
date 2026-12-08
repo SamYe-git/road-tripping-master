@@ -1,0 +1,57 @@
+:root {
+  /* Color */
+  --paper: #f6f1e6;
+  --paper-raised: #fffdf7;
+  --paper-sunk: #ece5d6;
+  --ink: #24221f;
+  --ink-soft: #6b665d;
+  --line: #d9d1c0;
+  --suv-red: #c23a22;
+  --suv-red-dark: #9c2c18;
+  --sky: #8fc3df;
+  --meadow: #a9b84f;
+  --pine: #3d5136;
+  --asphalt: #4a4744;
+  --snow: #ffffff;
+  --warn: #c8572a;
+  --warn-bg: #fbe9df;
+  --focus: #d49b1a;
+
+  /* Day colors, in order, repeating after 7 */
+  --day-1: #c23a22;
+  --day-2: #2f6f9f;
+  --day-3: #d49b1a;
+  --day-4: #3f7d4e;
+  --day-5: #7a4fa0;
+  --day-6: #d0672b;
+  --day-7: #2b8a8a;
+
+  /* Type */
+  --font-title: "Bodoni Moda", "Didot", Georgia, serif;
+  --font-ui: "DM Sans", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --font-data: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  --t-hero: clamp(56px, 10vw, 140px);
+  --t-title: clamp(32px, 5vw, 56px);
+  --t-h2: 22px;
+  --t-body: 16px;
+  --t-small: 14px;
+  --t-label: 12px;
+
+  /* Space, shape, depth, motion */
+  --space: 8px;
+  --radius: 10px;
+  --radius-sm: 8px;
+  --radius-pill: 999px;
+  --pill-h: 36px;
+  --pill-h-phone: 44px;
+  --shadow-1: 0 1px 2px rgba(36,34,31,.08), 0 2px 6px rgba(36,34,31,.06);
+  --shadow-2: 0 8px 24px rgba(36,34,31,.16);
+  --ease: cubic-bezier(.2,.7,.2,1);
+  --fast: 150ms;
+  --slow: 320ms;
+
+  /* Layout sizes */
+  --topbar-h: 56px;
+  --daylist-w: 380px;
+  --drawer-w: 400px;
+}

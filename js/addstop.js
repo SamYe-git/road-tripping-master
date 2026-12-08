@@ -1,10 +1,10 @@
 // The add-stop card that opens in a leg's gap: Search a place, or Find along the road
 
-import { el, typePills } from './ui.js';
+import { el, icon, warnBox, loadingBox, typePills } from './ui.js';
 import { placeSearch } from './search.js';
 import { CATEGORIES, SEARCH_MILES, legShape, findPlaces } from './along.js';
 
-// The note card that opens in leg i's gap. onAdd gets the new stop list; onCancel closes the card.
+// The card that opens in leg i's gap. onAdd gets the new stop list; onCancel closes the card.
 export function addCard(stops, legs, i, onAdd, onCancel) {
   var box = el('div', 'addcard');
   box.appendChild(el('h4', null, 'Add a stop between ' + stops[i].name + ' and ' + stops[i + 1].name));
@@ -23,13 +23,16 @@ export function addCard(stops, legs, i, onAdd, onCancel) {
 
   // Tab 1: place search, ranked near the middle of the leg
   var searchPane = el('div', 'pane');
-  var lab = el('label', null, 'Place or address');
+  var lab = el('label', 'label', 'Place or address');
   lab.htmlFor = 'addq';
   searchPane.appendChild(lab);
   var input = el('input');
   input.id = 'addq';
   input.autocomplete = 'off';
-  searchPane.appendChild(input);
+  var inputWrap = el('div', 'input-wrap search-wrap');
+  inputWrap.appendChild(icon('search'));
+  inputWrap.appendChild(input);
+  searchPane.appendChild(inputWrap);
   var list = el('div', 'results');
   list.setAttribute('aria-live', 'polite');
   searchPane.appendChild(list);
@@ -77,7 +80,7 @@ export function addCard(stops, legs, i, onAdd, onCancel) {
     setBusy(true);
     picked = null;
     places.replaceChildren();
-    status.replaceChildren(el('p', 'hint', 'Looking along the road…'), el('div', 'dashline'));
+    status.replaceChildren(loadingBox('Looking along the road…'));
     try {
       if (!shape) shape = await legShape(stops[i], stops[i + 1]);
       if (!cat) { status.replaceChildren(); return; }
@@ -89,13 +92,7 @@ export function addCard(stops, legs, i, onAdd, onCancel) {
       }
       drawPlaces(found, cat);
     } catch (e) {
-      var again = el('button', 'btn-ghost', 'Try again');
-      again.type = 'button';
-      again.addEventListener('click', function () { look(cat); });
-      var line = el('div', 'addrow');
-      line.appendChild(el('p', 'err', 'Couldn’t reach the places service. Try again in a moment.'));
-      line.appendChild(again);
-      status.replaceChildren(line);
+      status.replaceChildren(warnBox('Couldn’t reach the places service. Try again in a moment.', function () { look(cat); }));
     } finally {
       setBusy(false);
     }
@@ -139,7 +136,7 @@ export function addCard(stops, legs, i, onAdd, onCancel) {
   alongTab.addEventListener('click', function () { showTab(true); });
 
   var row = el('div', 'addrow');
-  var ok = el('button', 'btn-solid', 'Add stop');
+  var ok = el('button', 'btn-primary', 'Add stop');
   ok.type = 'button';
   ok.addEventListener('click', function () {
     var next = stops.slice();
@@ -152,7 +149,7 @@ export function addCard(stops, legs, i, onAdd, onCancel) {
     }
     onAdd(next);
   });
-  var no = el('button', 'btn-ghost', 'Cancel');
+  var no = el('button', 'btn-secondary', 'Cancel');
   no.type = 'button';
   no.addEventListener('click', onCancel);
   row.appendChild(ok);
