@@ -2,24 +2,26 @@
 // arrival and leave times, adding a picked place in the best gap, moving a stop
 
 import { el, icon, warnBox, typePills, toast, announce } from './ui.js';
-import { clock, stayErrText, splitDays, legUrl, routeMapsUrl, bestGap, DEFAULT_LIMIT_MIN } from './plan.js';
-import { getRoute, getTable, miles, duration } from './route.js';
+import { clock, stayErrText, splitDays, routeMapsUrl, bestGap, DEFAULT_LIMIT_MIN } from './plan.js';
+import { getRoute, getTable } from './route.js';
 import { addCard } from './addstop.js';
-import { dayColor, dayCard, fillDay, minutesField, leaveOnField, grip } from './days.js';
-import { saveTrip } from './storage.js';
+import { dayColor, dayCard, fillDay, summary, legLine, minutesField, leaveOnField, grip } from './days.js';
+import { saveStops, saveStop, saveTrip } from './save.js';
+import { currentUser } from './supabase.js';
 import { drawRoute, fitRoute, fitDay, drawPins, selectPin, clearMap } from './map.js';
 
 // The whole trip lives here, shaped like the Supabase tables (trips, stops). Change it, then call render().
+// Every change is saved through save.js as it happens.
 export var trip = {
   name: null,                 // null until renamed: the top bar shows "Start → Destination"
   start_at: '',               // the Leave field, a datetime-local value
   daily_limit_min: DEFAULT_LIMIT_MIN,
   drivers: [],                // names
-  stops: [],                  // { name, label, lat, lon, type 'stay' | 'quick', minutes, leave_at }, label is "Austin, TX" (or the category of a place found along the road)
+  stops: [],                  // { id, name, label, lat, lon, type 'stay' | 'quick', minutes, leave_at, position }, label is "Austin, TX" (or the category of a place found along the road); id and position once saved
   legs: [],                   // { distance (m), duration (s), shape }, legs[i] goes from stops[i] to stops[i + 1]
   total: { distance: 0, duration: 0 },
   openLeg: -1,                // which leg's add-stop card is open, -1 for none
-  currentId: null             // the saved entry the trip saves into, null until it first saves
+  currentId: null             // the trip's id in Supabase, null until it is saved
 };
 
 var DRIVE_ERR = 'Couldn’t reach the route service. Check your connection, then try again. Your stops are still here.';
@@ -30,6 +32,7 @@ var routeEl = document.getElementById('route');
 var planBtn = document.getElementById('planBtn');
 var routeLink = document.getElementById('routeLink');
 var leaveInput = document.getElementById('leave');
+var saveBtn = document.getElementById('saveTrip');
 var loading = null;           // the stops being routed: shown in their day cards with loading lines until the route lands
 var failed = null;            // the stops whose route failed: Retry routes them again
 var shown = [];               // the stops on the page (the trip's, or the ones loading)
@@ -54,7 +57,10 @@ export async function routeTrip(next) {
     var r = await getRoute(next);
     if (seq !== routeSeq) return false; // another route was asked for, or a trip opened, meanwhile
     var fresh = trip.stops.length < 2; // a trip just opened or started: the map fits it whatever the view
+    var prev = trip.stops;
     trip.stops = next;
+    saveStops(trip, prev, next);
+    nameAddress();
     trip.legs = r.legs;
     trip.total = r.total;
     loading = null;
@@ -90,6 +96,7 @@ export function clearTrip() {
 // Trip settings were saved: { name, start_at, daily_limit_min, drivers }
 export function applySettings(changes) {
   Object.assign(trip, changes);
+  saveTrip(trip, changes, 'changed the trip settings');
   leaveInput.value = trip.start_at;
   render();
 }
@@ -183,10 +190,10 @@ function updateTimes(days) {
       if (e.leave) e.leave.textContent = x.leave != null ? 'Leave ' + clock(new Date(x.leave), start) : '';
     });
   });
-  if (loading) return;
-  // every change (route, type, minutes, Leave on, Leave, settings) ends here
-  trip.currentId = saveTrip(trip);
-  // once saved, the address names the trip, so a reload or Back opens it again
+}
+
+// Once saved, the address names the trip, so a reload or Back opens it again
+function nameAddress() {
   if (trip.currentId != null && location.hash.indexOf('#/plan') === 0 && location.hash !== '#/plan/' + trip.currentId) {
     history.replaceState(null, '', '#/plan/' + trip.currentId);
   }
@@ -195,19 +202,8 @@ function updateTimes(days) {
 leaveInput.addEventListener('input', function () {
   trip.start_at = leaveInput.value;
   updateTimes();
+  saveTrip(trip, { start_at: trip.start_at }, 'changed the start time');
 });
-
-// Total miles and drive time
-function summary() {
-  var sum = el('div', 'summary');
-  [[miles(trip.total.distance), 'Total'], [duration(trip.total.duration), 'Driving']].forEach(function (x) {
-    var d = el('div');
-    d.appendChild(el('span', 'label', x[1]));
-    d.appendChild(el('b', null, x[0]));
-    sum.appendChild(d);
-  });
-  return sum;
-}
 
 // One stop row: numbered circle in the day's color (bed icon on a Stay), name, "city, ST", arrival time on
 // the right. movable: there are other middle stops to swap with, so the row has a grip.
@@ -279,14 +275,24 @@ function stopRow(s, i, list, day, movable) {
   if (middle) {
     // Switching type redraws the days (no OSRM call) and keeps focus on the pill
     controls.appendChild(typePills(s, function () {
+      saveStop(trip, s, { type: s.type }, 'made ' + s.name + (s.type === 'stay' ? ' a Stay' : ' a Quick stop'));
       render();
       var b = routeEl.querySelectorAll('.stop')[i].querySelector('.chip[data-type="' + s.type + '"]');
       if (b) b.focus();
     }));
   }
   var field = null;
-  if (stay) field = leaveOnField(s, function () { return { at: rows[i].arrival, day: rows[i].day }; }, function () { updateTimes(); });
-  else if (middle) field = minutesField(s, function () { updateTimes(); });
+  if (stay) {
+    field = leaveOnField(s, function () { return { at: rows[i].arrival, day: rows[i].day }; }, function () {
+      updateTimes();
+      saveStop(trip, s, { leave_at: s.leave_at }, 'changed when to leave ' + s.name);
+    });
+  } else if (middle) {
+    field = minutesField(s, function () {
+      updateTimes();
+      saveStop(trip, s, { minutes: s.minutes }, s.minutes == null ? 'cleared the time at ' + s.name : 'set ' + s.minutes + ' min at ' + s.name);
+    });
+  }
   if (field) controls.appendChild(field.label);
   if (stay) e.stayErr = field.err;
   if (i < list.length - 1 && !stay) {
@@ -305,42 +311,15 @@ function stopRow(s, i, list, day, movable) {
   return row;
 }
 
-// The connector before stop i + 1: dashed line, "1 h 25 m · 68 mi", + and the Google Maps link.
-// While the route loads, only the dashed line.
+// The connector before stop i + 1; its + opens or closes the add-stop card there
 function legRow(i, list) {
-  var leg = el('div', 'leg');
-  leg.appendChild(el('span', 'rail'));
-  if (loading) return leg;
-  var a = list[i], b = list[i + 1], l = trip.legs[i];
-  var info = el('div', 'leg-info');
-  info.appendChild(el('span', 'clock soft', duration(l.duration) + ' · ' + miles(l.distance)));
-
-  var plus = el('button', 'plus');
-  plus.type = 'button';
-  plus.setAttribute('aria-label', 'Add a stop between ' + a.name + ' and ' + b.name);
-  plus.setAttribute('aria-expanded', String(trip.openLeg === i));
-  var dot = el('span', 'plus-dot');
-  dot.appendChild(icon('plus', 16));
-  plus.appendChild(dot);
-  plus.addEventListener('click', function () {
+  if (loading) return legLine(list[i], list[i + 1], null);
+  return legLine(list[i], list[i + 1], trip.legs[i], trip.openLeg === i, function () {
     trip.openLeg = trip.openLeg === i ? -1 : i;
     render();
     var q = document.getElementById('addq');
     if (q) q.focus();
   });
-  info.appendChild(plus);
-
-  var link = el('a', 'icon-btn');
-  link.href = legUrl(a, b);
-  link.target = '_blank';
-  link.rel = 'noopener';
-  link.title = 'Directions in Google Maps';
-  link.setAttribute('aria-label', 'Directions from ' + a.name + ' to ' + b.name + ' in Google Maps');
-  link.appendChild(icon('map'));
-  info.appendChild(link);
-
-  leg.appendChild(info);
-  return leg;
 }
 
 // The route of each day, for the map: its legs' road shapes joined, in its color
@@ -365,11 +344,12 @@ function render() {
   routeEl.replaceChildren();
   if (failed) routeEl.appendChild(warnBox(DRIVE_ERR, function () { routeTrip(failed); }));
   nameTrip();
+  saveBtn.hidden = !!currentUser() || list.length < 2;
   if (list.length < 2) {
     routeLink.hidden = true;
     return;
   }
-  if (!loading) routeEl.appendChild(summary());
+  if (!loading) routeEl.appendChild(summary(trip.total));
 
   var days = splitDays(asTrip(list), loading ? null : trip.legs);
   var movable = list.length > 3; // at least two middle stops

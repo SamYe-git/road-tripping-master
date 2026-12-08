@@ -1,16 +1,23 @@
-// Start-up and the hash router: #/trips (My trips), #/plan (a new trip), #/plan/:id (a saved trip)
+// Start-up and the hash router: #/signin, #/trips (My trips), #/plan (a new trip), #/plan/:id (a saved trip)
 
 import { placeField } from './search.js';
 import { trip, routeTrip, clearTrip, addInBestGap, selectStop } from './planner.js';
-import { readTrips, migrateTrips } from './storage.js';
 import { nextFullHour } from './plan.js';
-import { showTrips } from './trips.js';
+import { showTrips, offerMove } from './trips.js';
+import { loadTrip } from './data.js';
+import { onAuthChange, currentUser } from './supabase.js';
+import { setupSignIn, showSignIn, setupAccount, showAccount } from './signin.js';
+import { createFromMemory, resetSave } from './save.js';
 import { setupMap } from './map.js';
 import { setupSettings } from './settings.js';
-import { toast } from './ui.js';
+import { el, toast, warnBox, loadingBox } from './ui.js';
 
+var signinPage = document.getElementById('signin');
 var tripsPage = document.getElementById('trips');
 var plan = document.getElementById('plan');
+var notice = document.getElementById('notice');
+var noticeBody = document.getElementById('noticeBody');
+var myTripsBtn = document.getElementById('myTrips');
 var tripTitle = document.getElementById('tripTitle');
 var leaveInput = document.getElementById('leave');
 
@@ -49,7 +56,7 @@ async function addFromMap(place) {
 setupMap({ near: mapNear, add: addFromMap, select: selectStop });
 setupSettings();
 
-// Clears the Plan page for a new trip. The trip that was there stays saved.
+// Clears the Plan page for a new trip. The trip that was there stays saved (or, signed out, is gone).
 function newTrip() {
   clearTrip();
   start.set(null);
@@ -69,25 +76,54 @@ document.getElementById('tripForm').addEventListener('submit', function (e) {
 // ---------- Pages ----------
 
 var firstRoute = true;   // no focus move on page load
+var afterSignIn = null;  // the address to go to after signing in (a trip opened while signed out)
+var openSeq = 0;         // only the newest trip asked for may open
+var page = null;         // the page on show
 
-function show(page, focusEl) {
+function show(next, focusEl) {
+  page = next;
+  signinPage.hidden = page !== 'signin';
   tripsPage.hidden = page !== 'trips';
   plan.hidden = page !== 'plan';
+  notice.hidden = page !== 'notice';
   tripTitle.hidden = page !== 'plan';
   window.scrollTo(0, 0);
-  if (!firstRoute) focusEl.focus({ preventScroll: true });
+  if (!firstRoute && focusEl) focusEl.focus({ preventScroll: true });
 }
 
-// A saved trip on the Plan page, routed again. One that isn't saved goes to My trips.
-function openTrip(id) {
-  var t = (readTrips() || []).find(function (x) { return x.id === id; });
-  if (!t) {
-    history.replaceState(null, '', '#/trips');
-    route();
+// A message in place of the Plan page (loading, no access, couldn't load)
+function showNotice(child) {
+  noticeBody.replaceChildren(child);
+  show('notice', noticeBody);
+}
+
+// A trip from Supabase on the Plan page, routed again
+async function openTrip(id) {
+  if (trip.currentId === id && trip.stops.length) {
+    show('plan', document.getElementById('from'));
+    return;
+  }
+  var mine = ++openSeq;
+  showNotice(loadingBox('Opening the trip…'));
+  var t;
+  try {
+    t = await loadTrip(id);
+  } catch (e) {
+    if (mine !== openSeq) return;
+    showNotice(warnBox('Couldn’t open this trip. Check your connection.', function () { openTrip(id); }));
+    return;
+  }
+  if (mine !== openSeq) return;
+  if (!t || t.stops.length < 2) {
+    var box = el('div', 'notice-msg');
+    box.appendChild(el('p', null, t ? 'This trip has no stops yet.' : 'You don’t have access to this trip. Ask a member to invite you.'));
+    var a = el('a', 'btn-secondary', 'My trips');
+    a.href = '#/trips';
+    box.appendChild(a);
+    showNotice(box);
     return;
   }
   show('plan', document.getElementById('from'));
-  if (trip.currentId === id && trip.stops.length) return; // already open
   newTrip();
   trip.currentId = t.id;
   trip.name = t.name;
@@ -101,21 +137,33 @@ function openTrip(id) {
 
 function route() {
   var h = location.hash;
-  var m = /^#\/plan\/(\d+)$/.exec(h);
-  if (h === '#/trips') {
+  var m = /^#\/plan\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/.exec(h);
+  var user = currentUser();
+  openSeq++;
+  if (h === '#/signin') {
+    if (user) return go('#/trips');
+    showSignIn(trip.stops.length > 1 && !trip.currentId ? 'Sign in to save this trip.' : null);
+    show('signin', document.getElementById('signinTitle'));
+  } else if (h === '#/trips') {
+    if (!user) {
+      afterSignIn = h;
+      return go('#/signin');
+    }
     showTrips();
     show('trips', document.getElementById('tripsTitle'));
   } else if (h === '#/plan') {
-    newTrip();
+    if (page !== 'signin') newTrip(); // Back from Sign in keeps the trip planned while signed out
     show('plan', document.getElementById('from'));
   } else if (m) {
-    openTrip(Number(m[1]));
+    if (!user) {
+      afterSignIn = h;
+      return go('#/signin');
+    }
+    openTrip(m[1]);
   } else {
-    // No route or an unknown one: My trips if anything is saved, otherwise an empty Plan page
-    var list = readTrips();
-    history.replaceState(null, '', list && list.length ? '#/trips' : '#/plan');
-    route();
-    return;
+    // No route or an unknown one: My trips when signed in, otherwise an empty Plan page
+    history.replaceState(null, '', user ? '#/trips' : '#/plan');
+    return route();
   }
   firstRoute = false;
 }
@@ -126,9 +174,39 @@ function go(h) {
   else location.hash = h;
 }
 
-document.getElementById('myTrips').addEventListener('click', function () { go('#/trips'); });
-document.getElementById('newTrip').addEventListener('click', function () { go('#/plan'); });
-window.addEventListener('hashchange', route);
+// Signed in with the code: a trip planned while signed out is saved and opened; otherwise the page that
+// asked for sign-in, or My trips
+function signedIn() {
+  offerMove();
+  var next = afterSignIn || '#/trips';
+  afterSignIn = null;
+  if (!trip.currentId && trip.stops.length > 1) next = '#/plan/' + createFromMemory(trip);
+  go(next);
+}
 
-migrateTrips();
-route();
+myTripsBtn.addEventListener('click', function () { go('#/trips'); });
+document.getElementById('newTrip').addEventListener('click', function () { go('#/plan'); });
+document.getElementById('saveTrip').addEventListener('click', function () { go('#/signin'); });
+window.addEventListener('hashchange', route);
+setupSignIn(signedIn);
+setupAccount();
+
+// The first call (the saved session, or none) starts the router; signing out anywhere clears the trip
+var started = false;
+onAuthChange(function (user, event) {
+  showAccount(user);
+  myTripsBtn.hidden = !user;
+  if (user) document.getElementById('saveTrip').hidden = true; // signed in, every change saves itself
+  if (!started) {
+    started = true;
+    route();
+    return;
+  }
+  if (event === 'SIGNED_OUT') {
+    resetSave();
+    afterSignIn = null;
+    newTrip();
+    history.replaceState(null, '', '#/plan');
+    route();
+  }
+});

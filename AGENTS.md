@@ -26,11 +26,13 @@ Rules for any agent working on Road Tripping Master.
 index.html            one page; screens switch by hash route
 css/tokens.css        only the :root tokens from DESIGN.md
 css/app.css           all other styles, using only those tokens
-js/main.js            start-up, hash router (#/trips, #/trip/:id, #/trip/:id/today, #/trip/:id/log, #/share/:shareId)
-js/supabase.js        the one Supabase client, auth helpers
-js/data.js            all reads/writes of trips, stops, members, invites, drive_log, activity; Realtime
-js/storage.js         saved trips in localStorage (temporary, until data.js and Supabase in step 5)
-js/trips.js           My trips page: + New trip card and a card per saved trip
+css/account.css       Sign in, account menu, avatars, My trips cards, states in place of a trip
+js/main.js            start-up, hash router (#/signin, #/trips, #/plan, #/plan/:id, #/trip/:id/today, #/trip/:id/log, #/share/:shareId)
+js/supabase.js        the one Supabase client, auth helpers (sendCode, verifyCode, signOut, onAuthChange, currentUser)
+js/data.js            all reads/writes of trips, stops, members, invites, drive_log, activity; Realtime; reading old localStorage trips once to move them
+js/save.js            saves each Plan edit right away through data.js, per stop, in order; "Your change didn't save. Retry"
+js/signin.js          Sign in page (email, six code boxes) and the top bar's Sign in / avatar menu
+js/trips.js           My trips page: + New trip card, a card per trip from Supabase, Move trips from this browser
 js/route.js           OSRM
 js/search.js          Photon (search + reverse)
 js/along.js           Find along the road (calls /api/places)

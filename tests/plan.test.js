@@ -1,7 +1,7 @@
 // Plain tests for js/plan.js. Run: node tests/plan.test.js
 
 import assert from 'node:assert/strict';
-import { splitDays, splitShape, limitMinutes, parseDrivers, hm } from '../js/plan.js';
+import { splitDays, splitShape, limitMinutes, parseDrivers, hm, placeStops, toIso, toLocal, tripDates, inProgress } from '../js/plan.js';
 
 var failed = 0;
 function test(name, fn) {
@@ -162,6 +162,46 @@ test('splitShape: one piece per leg, cut at each waypoint', function () {
   var coords = [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0]];
   var pieces = splitShape(coords, [[0, 0], [2.1, 0], [4, 0]]);
   assert.deepEqual(pieces, [[[0, 0], [1, 0], [2, 0]], [[2, 0], [3, 0], [4, 0]]]);
+});
+
+function pos(list) { return list.map(function (p) { return p == null ? {} : { position: p }; }); }
+
+test('placeStops: nothing changes when saved stops are in order', function () {
+  assert.deepEqual(placeStops(pos([0, 1, 2.5, 3])), []);
+});
+
+test('placeStops: a new stop goes halfway between its neighbours', function () {
+  assert.deepEqual(placeStops(pos([0, null, 1, 2])), [{ i: 1, position: 0.5 }]);
+  assert.deepEqual(placeStops(pos([0, null, null, 1])), [{ i: 1, position: 0.5 }, { i: 2, position: 0.75 }]);
+});
+
+test('placeStops: new first and last stops go one past their neighbour', function () {
+  assert.deepEqual(placeStops(pos([null, 1, 2, null])), [{ i: 0, position: 0 }, { i: 3, position: 3 }]);
+  assert.deepEqual(placeStops(pos([null, null])), [{ i: 0, position: 0 }, { i: 1, position: 1 }]);
+});
+
+test('placeStops: only the moved stop gets a new position', function () {
+  // 0 1 2 3 4: the stop at 3 dragged between 0 and 1
+  assert.deepEqual(placeStops(pos([0, 3, 1, 2, 4])), [{ i: 1, position: 0.5 }]);
+});
+
+test('toIso and toLocal round-trip a local time', function () {
+  assert.equal(toLocal(toIso('2026-12-18T08:00')), '2026-12-18T08:00');
+  assert.equal(toIso(''), null);
+  assert.equal(toIso('nonsense'), null);
+  assert.equal(toLocal(null), '');
+});
+
+test('tripDates: days from the Stays, a Stay with no Leave on is the next day', function () {
+  var trip = { start_at: '2026-12-18T08:00', stops: [stop('Austin'), stop('Little Rock', { type: 'stay', leave_at: '2026-12-19T09:00' }), stop('Nashville', { type: 'stay' }), stop('Boston')] };
+  var d = tripDates(trip);
+  assert.equal(d.count, 3);
+  assert.equal(d.first, t('2026-12-18T08:00'));
+  assert.equal(d.last, t('2026-12-20T08:00'));
+  assert.equal(inProgress(d, new Date('2026-12-20T23:00')), true);
+  assert.equal(inProgress(d, new Date('2026-12-21T00:30')), false);
+  assert.equal(inProgress(d, new Date('2026-12-17T12:00')), false);
+  assert.deepEqual(tripDates({ start_at: '', stops: [stop('A'), stop('B')] }), { first: null, last: null, count: 1 });
 });
 
 if (failed) {

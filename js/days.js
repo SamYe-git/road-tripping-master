@@ -2,7 +2,8 @@
 // (a Quick stop's minutes, a Stay's Leave on), and dragging a stop to a new place
 
 import { el, icon, dateField } from './ui.js';
-import { clock, dayDate, hm, stayErrText } from './plan.js';
+import { clock, dayDate, hm, stayErrText, legUrl } from './plan.js';
+import { miles, duration } from './route.js';
 
 var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 var COPILOT_SOON = 'The copilot arrives in step 6';
@@ -86,6 +87,51 @@ function warning(text, cls) {
   b.setAttribute('aria-disabled', 'true');
   box.appendChild(b);
   return box;
+}
+
+// Total miles and drive time over the day cards. total: { distance (m), duration (s) }
+export function summary(total) {
+  var sum = el('div', 'summary');
+  [[miles(total.distance), 'Total'], [duration(total.duration), 'Driving']].forEach(function (x) {
+    var d = el('div');
+    d.appendChild(el('span', 'label', x[1]));
+    d.appendChild(el('b', null, x[0]));
+    sum.appendChild(d);
+  });
+  return sum;
+}
+
+// The connector between stops a and b: dashed line, "1 h 25 m · 68 mi", + and the Google Maps link.
+// l: the leg { distance, duration }, null while the route loads (only the dashed line).
+// open: the add-stop card is open here; onPlus runs when + is clicked.
+export function legLine(a, b, l, open, onPlus) {
+  var leg = el('div', 'leg');
+  leg.appendChild(el('span', 'rail'));
+  if (!l) return leg;
+  var info = el('div', 'leg-info');
+  info.appendChild(el('span', 'clock soft', duration(l.duration) + ' · ' + miles(l.distance)));
+
+  var plus = el('button', 'plus');
+  plus.type = 'button';
+  plus.setAttribute('aria-label', 'Add a stop between ' + a.name + ' and ' + b.name);
+  plus.setAttribute('aria-expanded', String(open));
+  var dot = el('span', 'plus-dot');
+  dot.appendChild(icon('plus', 16));
+  plus.appendChild(dot);
+  plus.addEventListener('click', onPlus);
+  info.appendChild(plus);
+
+  var link = el('a', 'icon-btn');
+  link.href = legUrl(a, b);
+  link.target = '_blank';
+  link.rel = 'noopener';
+  link.title = 'Directions in Google Maps';
+  link.setAttribute('aria-label', 'Directions from ' + a.name + ' to ' + b.name + ' in Google Maps');
+  link.appendChild(icon('map'));
+  info.appendChild(link);
+
+  leg.appendChild(info);
+  return leg;
 }
 
 // ---------- Time fields ----------

@@ -126,3 +126,13 @@ export function announce(text) {
   sayEl.textContent = '';
   requestAnimationFrame(function () { sayEl.textContent = text; });
 }
+
+// A round avatar with the initials of an email ("sam.ye@…" → "SY", "senyuye@…" → "S"), on day color k (1 to 7)
+export function avatar(email, k) {
+  var local = String(email || '').split('@')[0];
+  var words = local.split(/[^a-zA-Z]+/).filter(Boolean);
+  var text = words.length > 1 ? words[0][0] + words[1][0] : (words[0] || local || '?')[0];
+  var a = el('span', 'avatar dc' + k, text.toUpperCase());
+  a.title = email || '';
+  return a;
+}

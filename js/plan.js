@@ -176,12 +176,91 @@ export function splitShape(coords, points) {
   return pieces;
 }
 
-// The default Leave: the next full hour from now, as a datetime-local value ("2026-12-07T15:00")
+// A Date as a datetime-local value ("2026-12-07T15:00", local time)
+function localValue(d) {
+  function two(n) { return String(n).padStart(2, '0'); }
+  return d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()) + 'T' + two(d.getHours()) + ':' + two(d.getMinutes());
+}
+
+// The default Leave: the next full hour from now, as a datetime-local value
 export function nextFullHour(now) {
   var d = new Date(now.getTime());
   d.setMinutes(60, 0, 0);
-  function two(n) { return String(n).padStart(2, '0'); }
-  return d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()) + 'T' + two(d.getHours()) + ':00';
+  return localValue(d);
+}
+
+// ---------- Saved times ----------
+
+// A datetime-local value (local time) as an ISO time for a timestamptz column, or null when empty or unreadable
+export function toIso(local) {
+  var ms = toMs(local);
+  return ms == null ? null : new Date(ms).toISOString();
+}
+
+// A timestamptz from Supabase as a datetime-local value in this browser's time zone, or '' when null
+export function toLocal(iso) {
+  if (!iso) return '';
+  var d = new Date(iso);
+  return isNaN(d.getTime()) ? '' : localValue(d);
+}
+
+// ---------- Stop order ----------
+
+// Positions for stops in their new order (stops keep their position as a number while they're saved).
+// The longest run of saved stops still in order keeps its positions; every other stop, new (no position)
+// or moved, goes halfway between its neighbours (one less than the first, one more than the last).
+// Returns [{ i, position }] for the stops whose position changes.
+export function placeStops(list) {
+  var n = list.length;
+  var has = list.map(function (s) { return typeof s.position === 'number'; });
+  // longest increasing run of positions (n is small: a plain O(n²) search)
+  var len = [], back = [], end = -1;
+  for (var i = 0; i < n; i++) {
+    if (!has[i]) continue;
+    len[i] = 1;
+    back[i] = -1;
+    for (var j = 0; j < i; j++) {
+      if (has[j] && list[j].position < list[i].position && len[j] + 1 > len[i]) {
+        len[i] = len[j] + 1;
+        back[i] = j;
+      }
+    }
+    if (end < 0 || len[i] > len[end]) end = i;
+  }
+  var keep = [];
+  for (var k = end; k > -1; k = back[k]) keep[k] = true;
+
+  var out = [], prev = null;
+  for (var x = 0; x < n; x++) {
+    if (keep[x]) { prev = list[x].position; continue; }
+    var next = null;
+    for (var y = x + 1; y < n; y++) if (keep[y]) { next = list[y].position; break; }
+    var p = prev == null ? (next == null ? 0 : next - 1) : next == null ? prev + 1 : (prev + next) / 2;
+    out.push({ i: x, position: p });
+    prev = p;
+  }
+  return out;
+}
+
+// ---------- My trips ----------
+
+// The trip's first and last day (ms when each starts) and its number of days, without drive times.
+// A day that starts at a Stay with no Leave on is taken as 8:00 AM the day after the one before.
+// first and last are null when the trip has no start.
+export function tripDates(trip) {
+  var days = splitDays(trip, null);
+  if (!days.length) return { first: null, last: null, count: 0 };
+  if (days[0].date == null) return { first: null, last: null, count: days.length };
+  var d = days[0].date;
+  days.forEach(function (day, k) { if (k) d = day.date != null ? day.date : at(d, 1, LEAVE_HOUR); });
+  return { first: days[0].date, last: d, count: days.length };
+}
+
+// Today falls on or between the first and the last day's dates
+export function inProgress(dates, now) {
+  if (dates.first == null) return false;
+  var t = now.getTime();
+  return t >= at(dates.first, 0, 0) && t < at(dates.last, 1, 0);
 }
 
 // ---------- Best gap ----------
