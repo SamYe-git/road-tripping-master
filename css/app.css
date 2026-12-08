@@ -172,7 +172,7 @@ input[type="datetime-local"]::-webkit-date-and-time-value { text-align: left; }
 
 /* Modal (Trip settings) */
 .modal { width: calc(100% - var(--space) * 4); max-width: 440px; padding: 0; color: var(--ink); background: var(--paper-raised); border: 0; border-radius: var(--radius); box-shadow: var(--shadow-2); }
-.modal::backdrop { background: rgba(36,34,31,.35); }
+.modal::backdrop { background: var(--scrim); }
 .modal-inner { display: flex; flex-direction: column; gap: calc(var(--space) * 2); padding: calc(var(--space) * 3); }
 .modal-title { margin: 0; font: 600 20px var(--font-ui); }
 .settings { display: flex; flex-direction: column; gap: calc(var(--space) * 2); }

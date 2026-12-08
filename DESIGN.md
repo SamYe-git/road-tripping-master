@@ -35,6 +35,7 @@ Covers everything in `PRD.md`. Values here are the only ones the code may use: i
 | `--warn` | `#c8572a` | Over the limit, late arrival, errors |
 | `--warn-bg` | `#fbe9df` | Background of warnings and error messages |
 | `--focus` | `#d49b1a` | Focus outline (the gold from MP3) |
+| `--scrim` | `rgba(36,34,31,.35)` | Backdrop behind modals |
 
 **Day colors** (route line and day badge, in order, repeating after 7): `#c23a22`, `#2f6f9f`, `#d49b1a`, `#3f7d4e`, `#7a4fa0`, `#d0672b`, `#2b8a8a`. On the map each day's line has a 2px `--snow` casing so it reads on any tile.
 
@@ -145,7 +146,7 @@ Focus everywhere: `3px solid var(--focus)`, offset `2px`. With `prefers-reduced-
 - Input: textarea (grows to 4 lines), Send button. Count "120 / 400" appears past 300 characters. While waiting: Send disabled, a three-dot typing line.
 - On a phone the drawer is a full-screen sheet from the bottom.
 
-**Modals and popovers** (Invite, Share, Trip settings): `--paper-raised`, `--radius` 10px, `--shadow-2`, max 440px wide, 24px padding, title in `--font-ui` 20px 600. Backdrop `rgba(36,34,31,.35)`. Esc closes; focus is trapped inside and returns to the button that opened it.
+**Modals and popovers** (Invite, Share, Trip settings): `--paper-raised`, `--radius` 10px, `--shadow-2`, max 440px wide, 24px padding, title in `--font-ui` 20px 600. Backdrop `--scrim`. Esc closes; focus is trapped inside and returns to the button that opened it.
 - Invite: email input + **Send invite**; below, the member list (avatar, email, "Joined" or "Invited · Cancel").
 - Share: a toggle "View link on", the link in a read-only field with **Copy**, **New link**.
 

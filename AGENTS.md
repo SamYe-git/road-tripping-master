@@ -35,8 +35,9 @@ js/route.js           OSRM
 js/search.js          Photon (search + reverse)
 js/along.js           Find along the road (calls /api/places)
 js/plan.js            pure logic: day grouping, arrival times, limits, warnings (no DOM)
-js/days.js            stop list and day cards, time fields
+js/days.js            day cards (badge, hours bar, warnings), time fields, drag to reorder
 js/planner.js         the trip in memory, routing it, stop rows and legs, times, best-gap add, row selection
+js/settings.js        Trip settings panel (name, start, daily limit, drivers)
 js/addstop.js         the add-stop card in a leg's gap: Search a place / Find along the road
 js/map.js             Leaflet map, pins, route lines
 js/copilot.js         drawer UI, calls /api/copilot, drafts, Adopt

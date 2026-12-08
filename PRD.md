@@ -23,6 +23,8 @@ Built from my Mini Project 3 (`SamYe-git/road-trip-planner`, copied in the first
 | (not in proposal) | **Intro animation** (desktop, first visit) | Gives the app its own identity; replaces MP3's pixel cab. |
 | Find along the road with Overpass (as in MP3) | **Find along the road with Geoapify Places**, through `api/places.js` | The public Overpass servers refused, timed out or returned 504 on route searches, so it never showed results. |
 | Place search only with Photon | **Photon with a 6 s time limit, then Geoapify geocoding** through `api/geocode.js` | Photon sometimes hangs: requests stayed pending, so search and the map's click popover froze. |
+| (not in proposal) | **Drag to reorder with pointer events**, not HTML5 drag-and-drop | HTML5 drag-and-drop doesn't work with touch, and stops must be movable on a phone. |
+| (not in proposal) | **Route colored by day by cutting OSRM's one route shape at each stop** | Asking OSRM for every turn (`steps=true`) to get per-leg shapes makes a much larger response; the overview shape already passes through every stop. |
 
 ## Course requirements (checklist)
 

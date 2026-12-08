@@ -16,6 +16,7 @@
   --warn: #c8572a;
   --warn-bg: #fbe9df;
   --focus: #d49b1a;
+  --scrim: rgba(36,34,31,.35);
 
   /* Day colors, in order, repeating after 7 */
   --day-1: #c23a22;
