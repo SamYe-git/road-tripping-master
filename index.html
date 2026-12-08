@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,wght@1,400;1,700&family=DM+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/app.css">
 </head>
@@ -26,7 +27,7 @@
       <div class="trip-grid" id="tripGrid"></div>
     </section>
 
-    <!-- The Plan page: trip form and route on the left, map on the right -->
+    <!-- The Plan page: trip form and route on the left, map on the right (on a phone, the Map button swaps them) -->
     <section class="plan" id="plan" aria-label="Plan" hidden>
       <div class="daylist">
         <form class="trip-form" id="tripForm" novalidate>
@@ -64,7 +65,10 @@
           <button type="button" class="btn-secondary" id="newTrip">Start a new trip</button>
         </div>
       </div>
-      <div class="map-area"><p>The map arrives in the next step.</p></div>
+      <!-- Filled by js/map.js: the map, Search any place, the error state -->
+      <div class="map-area" id="mapArea" role="region" aria-label="Map"></div>
+      <!-- Phone only: switches between the day list and the full-screen map -->
+      <button type="button" class="btn-secondary map-toggle" id="mapToggle" aria-controls="mapArea">Map</button>
     </section>
 </main>
 

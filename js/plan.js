@@ -1,4 +1,4 @@
-// Pure trip logic: arrival and leave times, validation, Google Maps links. No DOM, no fetch.
+// Pure trip logic: arrival and leave times, the best gap for a new stop, validation, Google Maps links. No DOM, no fetch.
 
 // ---------- Arrival and leave times ----------
 
@@ -67,6 +67,24 @@ export function nextFullHour(now) {
   d.setMinutes(60, 0, 0);
   function two(n) { return String(n).padStart(2, '0'); }
   return d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()) + 'T' + two(d.getHours()) + ':00';
+}
+
+// ---------- Best gap ----------
+
+// The gap where a new place adds the least drive time. table is an OSRM duration matrix over the
+// n stops followed by the new place (index n). Returns i for the gap between stops i and i + 1,
+// or -1 when no gap has a road to the place.
+export function bestGap(table, n) {
+  var best = -1, least = Infinity;
+  for (var i = 0; i < n - 1; i++) {
+    var to = table[i][n], from = table[n][i + 1], leg = table[i][i + 1];
+    if (to == null || from == null || leg == null) continue;
+    if (to + from - leg < least) {
+      least = to + from - leg;
+      best = i;
+    }
+  }
+  return best;
 }
 
 // ---------- Validation ----------

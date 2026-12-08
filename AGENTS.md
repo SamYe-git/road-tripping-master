@@ -17,7 +17,7 @@ Rules for any agent working on Road Tripping Master.
    - `@supabase/supabase-js` v2 (ESM build)
    - Google Fonts: Bodoni Moda, DM Sans, IBM Plex Mono (as in `DESIGN.md`)
    Nothing else without asking me.
-7. Serverless functions live in `/api` on Vercel (Node, plain `fetch`, no packages): `api/copilot.js`, `api/invite.js` and `api/places.js`.
+7. Serverless functions live in `/api` on Vercel (Node, plain `fetch`, no packages): `api/copilot.js`, `api/invite.js`, `api/places.js` and `api/geocode.js`.
 8. The MP3 code (`js/app.js`, first commit) is the starting point. Reuse its OSRM, Photon, Overpass, arrival-time and Google Maps logic by moving it into modules; don't rewrite what already works. `js/cab.js` (pixel cab) is removed when the new intro is built.
 
 ## Files
@@ -29,11 +29,15 @@ css/app.css           all other styles, using only those tokens
 js/main.js            start-up, hash router (#/trips, #/trip/:id, #/trip/:id/today, #/trip/:id/log, #/share/:shareId)
 js/supabase.js        the one Supabase client, auth helpers
 js/data.js            all reads/writes of trips, stops, members, invites, drive_log, activity; Realtime
+js/storage.js         saved trips in localStorage (temporary, until data.js and Supabase in step 5)
+js/trips.js           My trips page: + New trip card and a card per saved trip
 js/route.js           OSRM
 js/search.js          Photon (search + reverse)
 js/along.js           Find along the road (calls /api/places)
 js/plan.js            pure logic: day grouping, arrival times, limits, warnings (no DOM)
 js/days.js            stop list and day cards, time fields
+js/planner.js         the trip in memory, routing it, stop rows and legs, times, best-gap add, row selection
+js/addstop.js         the add-stop card in a leg's gap: Search a place / Find along the road
 js/map.js             Leaflet map, pins, route lines
 js/copilot.js         drawer UI, calls /api/copilot, drafts, Adopt
 js/today.js           Today page + geolocation
@@ -43,6 +47,7 @@ js/ui.js              small shared UI helpers (toasts, modals, state boxes)
 api/copilot.js        model call
 api/invite.js         invite email
 api/places.js         Geoapify Places proxy
+api/geocode.js        Geoapify geocoding proxy: Photon's fallback for search and reverse lookup
 supabase/schema.sql   every table, RLS policy, trigger and function, in one file I can run in the SQL editor
 assets/               intro video, cockpit, glovebox clip, suv-side.png
 ```
@@ -62,19 +67,20 @@ Keep files under about 400 lines; split by feature if one grows past that.
 14. `api/copilot.js` and `api/invite.js` must check the caller's Supabase access token and that the caller is a member of the trip before doing anything. `api/invite.js` only sends for an invite row that already exists.
 15. Data sources, and only these:
     - OSRM `router.project-osrm.org` (coordinates longitude first; check `code === "Ok"`)
-    - Photon `photon.komoot.io` (place search and reverse lookup)
+    - Photon `photon.komoot.io` (place search and reverse lookup). Every request has a 6 s time limit; after a timeout or error, Photon is skipped for 5 minutes (in memory only).
+    - Geoapify Geocoding (autocomplete and reverse), only from `api/geocode.js` (key in Vercel only), as Photon's fallback when Photon fails or times out.
     - Geoapify Places, only from `api/places.js` (key in Vercel only), for Find along the road. Not Overpass: its public servers are overloaded.
     - Map tiles as in `DESIGN.md`, with their attribution
     - OpenRouter, only from `api/copilot.js`
     - Resend, only from `api/invite.js`
     - Supabase
     - Browser Geolocation. The live location is used only for:
-      - (a) **Use my location** on the Plan page: one reading when I click it, sent only to Photon `/reverse`.
+      - (a) **Use my location** on the Plan page: one reading when I click it, rounded to 4 decimals and sent only to reverse lookup: Photon `/reverse`, or `api/geocode.js` (Geoapify reverse) when Photon fails.
       - (b) The Today page's time left: the current coordinates, rounded to 4 decimals, are sent only to OSRM as the route's first point, at most once every 2 minutes and only when I've moved more than 0.5 mi since the last call.
       - (c) `drive_log`: saved only at a Swap driver or Park.
 
-      It is never stored anywhere else; never sent to Supabase (except `drive_log`), OpenRouter, Geoapify or any other service; and never shared with other members.
-16. **Drive times never come from the model.** The copilot returns place names; the code finds them with Photon and times every leg with OSRM.
+      It is never stored anywhere else; never sent to Supabase (except `drive_log`), OpenRouter, Geoapify (except Use my location's reverse lookup through `api/geocode.js`) or any other service; and never shared with other members.
+16. **Drive times never come from the model.** The copilot returns place names; the code finds them with place search (Photon, or its Geoapify fallback) and times every leg with OSRM.
 
 ## Code rules
 

@@ -1,9 +1,15 @@
 // Place search with Photon: towns, addresses, businesses, parks, trailheads.
-// Also "Use my location": one reading of the browser's location, sent only to Photon's reverse lookup.
+// When Photon fails or takes more than 6 s, the same search goes to Geoapify through api/geocode.js.
+// Also "Use my location": one reading of the browser's location, sent only to reverse lookup (Photon, or that fallback).
 
 import { el } from './ui.js';
 
 var PHOTON_URL = 'https://photon.komoot.io';
+var GEOCODE_URL = '/api/geocode';
+var PHOTON_MS = 6000;   // Photon's time limit before the fallback is tried
+var GEOCODE_MS = 10000; // the fallback's own limit (api/geocode.js gives Geoapify 6 s of it)
+var SKIP_MS = 5 * 60 * 1000; // after Photon fails, go straight to the fallback for 5 minutes
+var photonDownUntil = 0;     // in memory only: a reload tries Photon again
 
 var US_STATES = {
   'Alabama': 'AL', 'Alaska': 'AK', 'Arizona': 'AZ', 'Arkansas': 'AR', 'California': 'CA', 'Colorado': 'CO',
@@ -46,25 +52,73 @@ function placeOf(f, byAddress) {
   };
 }
 
-// Up to 5 places for q, ranked near the given point when there is one. Throws on a failed request.
+// The JSON at url, or throws on a failed request. The request, body included, is aborted after ms.
+async function getJson(url, ms) {
+  var stop = new AbortController();
+  var timer = setTimeout(function () { stop.abort(); }, ms);
+  try {
+    var response = await fetch(url, { signal: stop.signal });
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    return await response.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// Photon's JSON at url, or throws: at once while Photon is being skipped, otherwise on a failed
+// request, which starts 5 minutes of skipping it
+async function photon(url) {
+  if (Date.now() < photonDownUntil) throw new Error('Photon skipped');
+  try {
+    return await getJson(url, PHOTON_MS);
+  } catch (e) {
+    photonDownUntil = Date.now() + SKIP_MS;
+    throw e;
+  }
+}
+
+// "lat=…&lon=…" rounded to 4 decimals (about 11 m)
+function pointQuery(lat, lon) {
+  return 'lat=' + lat.toFixed(4) + '&lon=' + lon.toFixed(4);
+}
+
+// Up to 5 matches for q as { place, line }, where line is the "street, city, ST" under the name.
+// Ranked near the given point when there is one. Photon first, then the fallback; throws when both fail.
 // A bias scale of 0.5 (Photon's default is 0.2) lets a well-known place far away still beat a
 // same-named street nearby: "Graceland" finds the one in Memphis, not Graceland Drive.
 async function searchPlaces(q, near) {
   var url = PHOTON_URL + '/api/?limit=5&lang=en&q=' + encodeURIComponent(q);
   if (near) url += '&lat=' + near.lat + '&lon=' + near.lon + '&location_bias_scale=0.5';
-  var response = await fetch(url);
-  if (!response.ok) throw new Error('Photon HTTP ' + response.status);
-  var data = await response.json();
-  return data.features || [];
+  try {
+    var data = await photon(url);
+    return (data.features || []).map(function (f) {
+      return { place: placeOf(f, false), line: lineOf(f.properties, true) };
+    });
+  } catch (e) {
+    var backup = await getJson(GEOCODE_URL + '?q=' + encodeURIComponent(q) + (near ? '&' + pointQuery(near.lat, near.lon) : ''), GEOCODE_MS);
+    return backup.places.map(function (p) { return { place: p, line: p.label }; });
+  }
 }
 
-// The place at a point, or null when Photon knows nothing there. Throws on a failed request.
-// The point is rounded to 4 decimals (about 11 m) before it is sent.
-async function placeAt(lat, lon) {
-  var response = await fetch(PHOTON_URL + '/reverse?limit=1&lang=en&lat=' + lat.toFixed(4) + '&lon=' + lon.toFixed(4));
-  if (!response.ok) throw new Error('Photon HTTP ' + response.status);
-  var data = await response.json();
-  return (data.features || [])[0] || null;
+// The place at a point as a stop, with the found coordinates for it, or null when nothing is there.
+// byAddress names it by its street first (Use my location), with Photon or the fallback.
+// Photon first, then the fallback; throws when both fail.
+async function placeAt(lat, lon, byAddress) {
+  var at = pointQuery(lat, lon);
+  try {
+    var data = await photon(PHOTON_URL + '/reverse?limit=1&lang=en&' + at);
+    var f = (data.features || [])[0];
+    return f ? placeOf(f, byAddress) : null;
+  } catch (e) {
+    var backup = await getJson(GEOCODE_URL + '?' + at + (byAddress ? '&by=address' : ''), GEOCODE_MS);
+    return backup.place || null;
+  }
+}
+
+// The place found at a map point, as a stop with the found coordinates for it, or null.
+// Throws when Photon and the fallback both fail. The point is never the device's location.
+export function placeAtPoint(lat, lon) {
+  return placeAt(lat, lon, false);
 }
 
 // One reading of the browser's location. Rejects with the GeolocationPositionError.
@@ -78,9 +132,10 @@ function currentPosition() {
 
 // Wires an input, its match list and its error line to the place search.
 // near() gives the picked stop (or leg middle) to rank results around, or null for no ranking.
+// onPick(place), when given, runs after a place is picked.
 // The device's location is never used here.
-// Used by Start, Destination and the add-stop card.
-export function placeSearch(input, list, err, near) {
+// Used by Start, Destination, the add-stop card and the map's Search any place box.
+export function placeSearch(input, list, err, near, onPick) {
   var field = { picked: null };
   var timer = null;
   var latest = 0; // only the newest search may draw its results
@@ -96,13 +151,13 @@ export function placeSearch(input, list, err, near) {
     input.removeAttribute('aria-invalid');
   }
 
-  function drawPills(features) {
+  function drawPills(matches) {
     list.replaceChildren();
     var seen = {};
-    features.forEach(function (f) {
-      var place = placeOf(f, false);
-      var line = lineOf(f.properties, true);
-      if (seen[place.name + '|' + line]) return; // Photon can return the same place twice
+    matches.forEach(function (m) {
+      var place = m.place;
+      var line = m.line;
+      if (seen[place.name + '|' + line]) return; // the same place can come back twice
       seen[place.name + '|' + line] = true;
       var b = el('button', 'pick', place.name);
       b.type = 'button';
@@ -114,6 +169,7 @@ export function placeSearch(input, list, err, near) {
         list.replaceChildren(); // the pick is made: close the match list
         input.focus();          // the pill is gone, so keep focus on the field
         clearErr();
+        if (onPick) onPick(place);
       });
       list.appendChild(b);
     });
@@ -122,13 +178,13 @@ export function placeSearch(input, list, err, near) {
   async function run(q) {
     var mine = ++latest;
     try {
-      var features = await searchPlaces(q, near());
+      var matches = await searchPlaces(q, near());
       if (mine !== latest) return;
-      if (!features.length) {
+      if (!matches.length) {
         list.replaceChildren(el('p', 'hint', 'No places found for ‘' + q + '’. Try a city or address.'));
         return;
       }
-      drawPills(features);
+      drawPills(matches);
     } catch (e) {
       if (mine !== latest) return;
       list.replaceChildren();
@@ -159,9 +215,10 @@ export function placeSearch(input, list, err, near) {
     list.replaceChildren();
     clearErr();
   };
-  // Use my location: replaces the pick with the place Photon finds where you are, with Photon's
-  // coordinates for it. The device's reading goes only to Photon's reverse lookup and is dropped
-  // when this ends. button (the crosshair) is disabled and its icon spins while it works.
+  // Use my location: replaces the pick with the place found where you are, with the found
+  // coordinates for it. The device's reading, rounded to 4 decimals, goes only to reverse lookup
+  // (Photon, or api/geocode.js when Photon fails) and is dropped when this ends.
+  // button (the crosshair) is disabled and its icon spins while it works.
   field.locate = async function (button) {
     clearErr();
     if (!navigator.geolocation) { showErr('This browser can’t share your location. Type a place instead.'); return; }
@@ -178,9 +235,9 @@ export function placeSearch(input, list, err, near) {
     try {
       here = await currentPosition();
       if (mine !== latest) return;
-      var f = await placeAt(here.lat, here.lon);
+      var place = await placeAt(here.lat, here.lon, true);
       if (mine !== latest) return;
-      if (f) { field.set(placeOf(f, true)); return; }
+      if (place) { field.set(place); return; }
       field.picked = before;  // nothing found: the field still shows the old place, so keep it
       showErr('Couldn’t find a place where you are. Type a place instead.');
     } catch (e) {

@@ -22,6 +22,7 @@ Built from my Mini Project 3 (`SamYe-git/road-trip-planner`, copied in the first
 | (not in proposal) | **Today page** on the phone, using the phone's location | The app is used in two moments: before the trip and during it. |
 | (not in proposal) | **Intro animation** (desktop, first visit) | Gives the app its own identity; replaces MP3's pixel cab. |
 | Find along the road with Overpass (as in MP3) | **Find along the road with Geoapify Places**, through `api/places.js` | The public Overpass servers refused, timed out or returned 504 on route searches, so it never showed results. |
+| Place search only with Photon | **Photon with a 6 s time limit, then Geoapify geocoding** through `api/geocode.js` | Photon sometimes hangs: requests stayed pending, so search and the map's click popover froze. |
 
 ## Course requirements (checklist)
 
@@ -74,9 +75,9 @@ Layout (desktop): top bar, day cards on the left, map in the center, copilot dra
   - **Warnings** on the day they belong to, visible to every member: over the daily limit; arriving after 10 PM; a place the copilot named that couldn't be found. Each has **Ask copilot to fix**, which opens my copilot drawer with that request filled in.
 - **Map** (Leaflet):
   - Route line colored by day, numbered stop pins, a bed icon on overnight stops.
-  - A floating **Search any place** box (Photon): addresses, restaurants, parks, trailheads, not just towns. Suggestions after 3 letters, about 300 ms after typing stops, up to 5, each with name and "city, state". Picking one adds it as a stop in the best gap of the route (the one that adds the least drive time), as a Quick stop.
-  - Click the map to add a stop there, named by Photon reverse lookup.
-  - **Use my location**: takes one reading of the browser's location when I click it and sends it only to Photon `/reverse`. The place Photon returns becomes the trip's start, with Photon's coordinates for that place (not the device's), its name (street address first) and its label. The device's coordinates are then discarded.
+  - A floating **Search any place** box (Photon, with the Geoapify fallback below): addresses, restaurants, parks, trailheads, not just towns. Suggestions after 3 letters, about 300 ms after typing stops, up to 5, each with name and "city, state". Picking one adds it as a stop in the best gap of the route (the one that adds the least drive time), as a Quick stop.
+  - Click the map to add a stop there, named by reverse lookup (Photon, or the fallback).
+  - **Use my location**: takes one reading of the browser's location when I click it and sends it, rounded to 4 decimals, only to reverse lookup: Photon `/reverse`, or Geoapify reverse through `api/geocode.js` when Photon fails. The place returned becomes the trip's start, with the coordinates found for that place (not the device's), its name (street address first) and its label. The device's coordinates are then discarded.
   - Search ranking never uses the device's location. Results are ranked near the other picked stop (Start or Destination), or the middle of the leg in the add-stop card; with no stop picked yet, they aren't ranked by place.
 - **Find along the road** (MP3's feature, now with more categories): Gas, Food, Coffee, Hotel, Sights, Camping, Grocery. Points every ~5 miles along the road (first 150 miles), a 4 km circle around each, up to 15 results spread evenly along the road. Places come from Geoapify through `api/places.js`. (MP3 used Overpass, whose public servers are overloaded.)
 - **Activity line:** the newest change by anyone, e.g. "Alex added Buc-ee's · 2 min ago". Click for the last 20 changes.
@@ -112,7 +113,7 @@ Layout (desktop): top bar, day cards on the left, map in the center, copilot dra
 
 ### 6. Today page (phone first)
 
-- Asks for the phone's location when opened and when the app comes back to the front. My live location is used only for: time left today, where my current coordinates, rounded to 4 decimals, are sent only to OSRM as the route's first point, at most once every 2 minutes and only when I've moved more than 0.5 mi since the last call; the spot saved in `drive_log` at a driver swap or Park (see Driving log), so the log can name the place and measure miles; and **Use my location** on the Plan page (one reading, sent only to Photon `/reverse`). It is never stored anywhere else; never sent to Supabase (except `drive_log`), OpenRouter, Geoapify or any other service; and never shared with other members.
+- Asks for the phone's location when opened and when the app comes back to the front. My live location is used only for: time left today, where my current coordinates, rounded to 4 decimals, are sent only to OSRM as the route's first point, at most once every 2 minutes and only when I've moved more than 0.5 mi since the last call; the spot saved in `drive_log` at a driver swap or Park (see Driving log), so the log can name the place and measure miles; and **Use my location** on the Plan page (one reading, sent only to reverse lookup: Photon `/reverse`, or `api/geocode.js` when Photon fails). It is never stored anywhere else; never sent to Supabase (except `drive_log`), OpenRouter, Geoapify (except that reverse lookup) or any other service; and never shared with other members.
 - From top to bottom:
   1. Tonight's stop in big type, then "3 h 20 m · 210 mi left today", and a progress bar for the day.
   2. **Next stop** card: name, distance and time left, expected arrival, and **Navigate** (opens Google Maps directions to it).
@@ -138,13 +139,14 @@ Layout (desktop): top bar, day cards on the left, map in the center, copilot dra
 | Service | Used for | Key? |
 |---|---|---|
 | OSRM `router.project-osrm.org` | Leg drive times, distances, route shapes; Today's time left, with my current coordinates (rounded to 4 decimals) as the route's first point, at most once every 2 minutes and only when I've moved more than 0.5 mi | No |
-| Photon `photon.komoot.io` | Search any place, reverse lookup | No |
+| Photon `photon.komoot.io` | Search any place, reverse lookup. Each request has a 6 s time limit; after a timeout or error, Photon is skipped for 5 minutes (in memory only) | No |
+| Geoapify Geocoding | Photon's fallback when it fails or times out: autocomplete (`GET /api/geocode?q=…&lat=…&lon=…`) and reverse lookup (`GET /api/geocode?lat=…&lon=…`, plus `&by=address` for Use my location's street-first name), only from `api/geocode.js` | Key in Vercel only (same `GEOAPIFY_KEY`) |
 | Geoapify Places | Find along the road, only from `api/places.js` | Key in Vercel only |
 | Leaflet (pinned version) + map tiles | Map. Idea: Stamen Watercolor tiles from Stadia Maps (domain-authorized, no key in code) with a labels layer. TODO: test look and limits | Domain registered with Stadia |
 | OpenRouter | Copilot model, only from `api/copilot.js`. TODO: model name | Key in Vercel only |
 | Resend | Invite emails, only from `api/invite.js`. Needs a verified domain. TODO: domain | Key in Vercel only |
 | Supabase | Auth (email code), database, Realtime | Public anon key in the page; service key in Vercel only, if needed |
-| Browser Geolocation | Only: **Use my location** on the Plan page (one reading, sent only to Photon `/reverse`); Today's time left (sent only to OSRM, as above); `drive_log` at a driver swap or Park. Never stored anywhere else, never sent to Supabase (except `drive_log`), OpenRouter, Geoapify or any other service, never shared with other members | Permission |
+| Browser Geolocation | Only: **Use my location** on the Plan page (one reading, sent only to reverse lookup: Photon `/reverse`, or `api/geocode.js` when Photon fails); Today's time left (sent only to OSRM, as above); `drive_log` at a driver swap or Park. Never stored anywhere else, never sent to Supabase (except `drive_log`), OpenRouter, Geoapify (except that reverse lookup) or any other service, never shared with other members | Permission |
 
 ### Supabase tables (all with RLS)
 
@@ -184,13 +186,13 @@ Layout (desktop): top bar, day cards on the left, map in the center, copilot dra
 | **Invalid input** (nothing is sent) | Empty copilot message: "Type what you want the copilot to do." Over 400 characters: "Keep it under 400 characters." Daily limit outside 1 to 14 h, or no driver names when swapping: refused with a message by the field. Invite to an address that isn't an email: "That doesn't look like an email." Search under 3 letters: no request. |
 | **No results** | Search: "No places found for '…'. Try a city or address." Find along the road: "No {category} near the road." (on a road longer than 150 miles: "No {category} near the road in the first 150 miles.") Copilot place not found: that stop is flagged "Couldn't find '…'. Pick it on the map or search." |
 | **Error: copilot** | "The copilot isn't answering. You can still plan by hand." Bad JSON twice: "The copilot didn't understand. Try rewording." The plan is unchanged. |
-| **Error: route / search / places** | "Couldn't get drive times. Check your connection." with **Retry**. Search: "Search isn't working right now. Try again." The rest of the page still works. |
+| **Error: route / search / places** | "Couldn't get drive times. Check your connection." with **Retry**. Search: "Search isn't working right now. Try again." (only when Photon and the fallback both fail; never left pending) The rest of the page still works. |
 | **Error: save / live updates** | "Your change didn't save. Retry" on the change; a small "Offline, reconnecting…" tag while Realtime is down. |
 | **Draft conflict** | "Alex changed the trip since this draft. Make a new one?" with **Regenerate**. |
 | **Signed out** | Can plan in memory; Save shows "Sign in to save this trip"; My trips, Invite and Share are hidden. |
 | **Shared view** | Read-only plan and map, no edit buttons. Unshared or unknown link: "This trip isn't shared." |
 | **Not a member** | Opening a trip URL I'm not a member of: "You don't have access to this trip. Ask a member to invite you." |
-| **Location off** | Today page works without "left today"; note "Turn on location to see what's left of today." Use my location: "Location is off for this site. Type a place instead." (or "Couldn't find your location. Type a place instead." when it times out, "Couldn't find a place where you are. Type a place instead." when Photon returns nothing). |
+| **Location off** | Today page works without "left today"; note "Turn on location to see what's left of today." Use my location: "Location is off for this site. Type a place instead." (or "Couldn't find your location. Type a place instead." when it times out, "Couldn't find a place where you are. Type a place instead." when reverse lookup returns nothing). |
 | **Reduced motion** | No intro video, no animated transitions. |
 
 ## Checks

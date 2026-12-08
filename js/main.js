@@ -1,10 +1,12 @@
 // Start-up and the hash router: #/trips (My trips), #/plan (a new trip), #/plan/:id (a saved trip)
 
 import { placeField } from './search.js';
-import { trip, routeTrip, clearTrip } from './planner.js';
+import { trip, routeTrip, clearTrip, addInBestGap, selectStop } from './planner.js';
 import { readTrips, moveOldTrip } from './storage.js';
 import { nextFullHour } from './plan.js';
 import { showTrips } from './trips.js';
+import { setupMap } from './map.js';
+import { toast } from './ui.js';
 
 var tripsPage = document.getElementById('trips');
 var plan = document.getElementById('plan');
@@ -16,6 +18,34 @@ var start = placeField('from', function () { return dest.picked; });
 var dest = placeField('to', function () { return start.picked; });
 
 document.getElementById('useLoc').addEventListener('click', function (e) { start.locate(e.currentTarget); });
+
+// Search any place ranks near the picked Start and Destination (their middle when both are picked).
+// Never near the device's location.
+function mapNear() {
+  var a = start.picked, b = dest.picked;
+  if (a && b) return { lat: (a.lat + b.lat) / 2, lon: (a.lon + b.lon) / 2 };
+  return a || b;
+}
+
+// A place picked on the map (search or click): the Start, then the Destination (routed right away),
+// then a Quick stop in the best gap
+async function addFromMap(place) {
+  if (trip.stops.length > 1) return addInBestGap(place);
+  if (!start.picked) {
+    start.set(place);
+    toast(place.name + ' is the start.');
+    return;
+  }
+  if (!dest.picked) {
+    dest.set(place);
+    toast(place.name + ' is the destination.');
+    routeTrip([start.picked, place]);
+    return;
+  }
+  return addInBestGap(place, [start.picked, dest.picked]);
+}
+
+setupMap({ near: mapNear, add: addFromMap, select: selectStop });
 
 // Clears the Plan page for a new trip. The trip that was there stays saved.
 function newTrip() {

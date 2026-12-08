@@ -1,4 +1,4 @@
-// Small shared UI helpers
+// Small shared UI helpers: elements, icons, states, toasts, pills
 
 export function el(tag, cls, text) {
   var n = document.createElement(tag);
@@ -53,6 +53,18 @@ export function loadingBox(text) {
   box.appendChild(el('p', 'hint', text));
   for (var k = 0; k < 3; k++) box.appendChild(el('span', 'skeleton'));
   return box;
+}
+
+// Toast: a short message at the bottom center for 3 s. The live region stays in the page so it is announced.
+var toastEl = el('div', 'toast');
+toastEl.setAttribute('role', 'status');
+document.body.appendChild(toastEl);
+var toastTimer = null;
+
+export function toast(text) {
+  toastEl.textContent = text;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { toastEl.textContent = ''; }, 3000);
 }
 
 // Stay / Quick stop pills. obj.type is set on click, then onChange runs.

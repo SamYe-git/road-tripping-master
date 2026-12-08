@@ -1,10 +1,12 @@
-// The planner on the Plan page: the trip, its route, the stop rows and legs, arrival and leave times
+// The planner on the Plan page: the trip, its route, the stop rows and legs, arrival and leave times,
+// and adding a picked place in the best gap
 
-import { el, icon, warnBox, loadingBox, typePills, dateField } from './ui.js';
-import { clock, stayErrText, stopTimes, legUrl, routeMapsUrl } from './plan.js';
-import { getRoute, miles, duration } from './route.js';
+import { el, icon, warnBox, loadingBox, typePills, dateField, toast } from './ui.js';
+import { clock, stayErrText, stopTimes, legUrl, routeMapsUrl, bestGap } from './plan.js';
+import { getRoute, getTable, miles, duration } from './route.js';
 import { addCard } from './addstop.js';
 import { saveTrip } from './storage.js';
+import { drawRoute, drawPins, selectPin, clearMap } from './map.js';
 
 // The whole trip lives here. Change it, then call render().
 export var trip = {
@@ -22,8 +24,11 @@ var routeLink = document.getElementById('routeLink');
 var leaveInput = document.getElementById('leave');
 var timeEls = [];             // per stop: { arrive, earliest, leave, stayErr, arrival, day } filled by render() and updateTimes()
 var routeSeq = 0;             // counts route requests, so only the newest one lands
+var selected = -1;            // the selected stop (its row highlighted, its pin raised), -1 for none
+var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Routes the given stops. Only on success do they become the trip; on failure the trip stays as it was.
+// Resolves to true when the route landed.
 export async function routeTrip(next) {
   var seq = ++routeSeq;
   trip.openLeg = -1;
@@ -31,14 +36,19 @@ export async function routeTrip(next) {
   routeEl.replaceChildren(loadingBox('Plotting your route. Finding each stop and timing every drive…'));
   try {
     var r = await getRoute(next);
-    if (seq !== routeSeq) return; // another trip was opened or started meanwhile
+    if (seq !== routeSeq) return false; // another trip was opened or started meanwhile
+    var fresh = trip.stops.length < 2; // a trip just opened or started: the map fits it whatever the view
     trip.stops = next;
     trip.legs = r.legs;
     trip.total = r.total;
+    selected = -1;
     render();
+    drawRoute(r.shape, fresh);
+    return true;
   } catch (e) {
-    if (seq !== routeSeq) return;
+    if (seq !== routeSeq) return false;
     routeEl.replaceChildren(warnBox('Couldn’t reach the route service. Check your connection, then try again. Your stops are still here.', function () { routeTrip(next); }));
+    return false;
   } finally {
     if (seq === routeSeq) planBtn.disabled = false;
   }
@@ -53,9 +63,43 @@ export function clearTrip() {
   trip.legs = [];
   trip.total = { distance: 0, duration: 0 };
   trip.openLeg = -1;
+  selected = -1;
   routeEl.replaceChildren();
   routeLink.hidden = true;
+  clearMap();
   nameTrip();
+}
+
+// Adds a picked place as a Quick stop in the gap of base (the trip's stops when not given) where it adds
+// the least drive time, compared with one OSRM table request, then routes the trip.
+// Throws when the drive times can't be compared; a failed route shows in the list as usual.
+export async function addInBestGap(place, base) {
+  var stops = base || trip.stops;
+  var stop = Object.assign({}, place, { type: 'quick', minutes: null, leaveOn: null });
+  var i = 0;
+  if (stops.length > 2) {
+    var table = await getTable(stops.concat([stop]));
+    if (!base && stops !== trip.stops) {
+      // the route changed meanwhile: compare again on the new one
+      if (trip.stops.length > 1) await addInBestGap(place);
+      return;
+    }
+    i = bestGap(table, stops.length);
+    if (i < 0) throw new Error('No road to ' + place.name);
+  }
+  var next = stops.slice();
+  next.splice(i + 1, 0, stop);
+  if (await routeTrip(next)) toast('Added ' + place.name + ' between ' + stops[i].name + ' and ' + stops[i + 1].name + '.');
+}
+
+// Highlights stop i's row and scrolls it into view (its pin was clicked).
+// fromList: the row was clicked, so its pin is selected and the map pans to it instead.
+export function selectStop(i, fromList) {
+  selected = i;
+  var rows = routeEl.querySelectorAll('.stop');
+  rows.forEach(function (r, k) { r.classList.toggle('selected', k === i); });
+  if (fromList) selectPin(i);
+  else if (rows[i]) rows[i].scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
 }
 
 // The top bar's trip name: "New trip" until the trip has a start and a destination
@@ -169,7 +213,18 @@ function stopRow(s, i) {
   var stops = trip.stops;
   var middle = i > 0 && i < stops.length - 1;
   var stay = middle && s.type === 'stay';
-  var row = el('article', 'stop');
+  var row = el('article', i === selected ? 'stop selected' : 'stop');
+  // Clicking the row (not one of its controls), or Enter / Space on the focused row, selects its pin on the map
+  row.tabIndex = 0;
+  row.setAttribute('aria-label', 'Stop ' + (i + 1) + ': ' + s.name + '. Press Enter to show it on the map.');
+  row.addEventListener('click', function (e) {
+    if (!e.target.closest('button, input, a, label')) selectStop(i, true);
+  });
+  row.addEventListener('keydown', function (e) {
+    if (e.target !== row || (e.key !== 'Enter' && e.key !== ' ')) return;
+    e.preventDefault();
+    selectStop(i, true);
+  });
 
   var mark = el('span', 'mark');
   if (stay) {
@@ -287,4 +342,5 @@ function render() {
   routeLink.hidden = false;
   nameTrip();
   updateTimes();
+  drawPins(stops, selected);
 }
