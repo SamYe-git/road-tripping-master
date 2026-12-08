@@ -17,7 +17,7 @@ Rules for any agent working on Road Tripping Master.
    - `@supabase/supabase-js` v2 (ESM build)
    - Google Fonts: Bodoni Moda, DM Sans, IBM Plex Mono (as in `DESIGN.md`)
    Nothing else without asking me.
-7. Serverless functions live in `/api` on Vercel (Node, plain `fetch`, no packages): `api/copilot.js`, `api/invite.js`, `api/places.js` and `api/geocode.js`.
+7. Serverless functions live in `/api` on Vercel (Node, plain `fetch`, no packages): `api/copilot.js`, `api/places.js` and `api/geocode.js`.
 8. The MP3 code (`js/app.js`, first commit) is the starting point. Reuse its OSRM, Photon, Overpass, arrival-time and Google Maps logic by moving it into modules; don't rewrite what already works. `js/cab.js` (pixel cab) is removed when the new intro is built.
 
 ## Files
@@ -46,7 +46,6 @@ js/log.js             Driving log page
 js/intro.js           intro video, logo timing, cockpit, glovebox
 js/ui.js              small shared UI helpers (toasts, modals, state boxes)
 api/copilot.js        model call
-api/invite.js         invite email
 api/places.js         Geoapify Places proxy
 api/geocode.js        Geoapify geocoding proxy: Photon's fallback for search and reverse lookup
 supabase/schema.sql   every table, RLS policy, trigger and function, in one file I can run in the SQL editor
@@ -63,9 +62,9 @@ Keep files under about 400 lines; split by feature if one grows past that.
 
 ## Data and security
 
-12. **Never put a secret in the repo or in front-end code.** The OpenRouter key, the Resend key, the Geoapify key and any Supabase service-role key exist only in Vercel environment variables and are read only inside `/api`. The Supabase URL and anon key are public and may be in `js/supabase.js`.
+12. **Never put a secret in the repo or in front-end code.** The OpenRouter key, the Geoapify key and any Supabase service-role key exist only in Vercel environment variables and are read only inside `/api`. The Gmail SMTP app password exists only in the Supabase dashboard (Authentication → SMTP). The Supabase URL and anon key are public and may be in `js/supabase.js`.
 13. Every table has Row Level Security on, with policies exactly as in `PRD.md` → Data. Write all schema changes into `supabase/schema.sql` (I run it myself). Never turn RLS off to make something work; if a query fails because of RLS, tell me which policy is missing.
-14. `api/copilot.js` and `api/invite.js` must check the caller's Supabase access token and that the caller is a member of the trip before doing anything. `api/invite.js` only sends for an invite row that already exists.
+14. `api/copilot.js` must check the caller's Supabase access token and that the caller is a member of the trip before doing anything. Inviting is done in the page: insert the `invites` row (RLS allows it only for members), then ask Supabase Auth to send a sign-in code to that address; `accept_invites()` adds the person at sign-in. No email is sent from our own code.
 15. Data sources, and only these:
     - OSRM `router.project-osrm.org` (coordinates longitude first; check `code === "Ok"`)
     - Photon `photon.komoot.io` (place search and reverse lookup). Every request has a 6 s time limit; after a timeout or error, Photon is skipped for 5 minutes (in memory only).
@@ -73,8 +72,7 @@ Keep files under about 400 lines; split by feature if one grows past that.
     - Geoapify Places, only from `api/places.js` (key in Vercel only), for Find along the road. Not Overpass: its public servers are overloaded.
     - Map tiles as in `DESIGN.md`, with their attribution
     - OpenRouter, only from `api/copilot.js`
-    - Resend, only from `api/invite.js`
-    - Supabase
+    - Supabase (database, Realtime, and Auth emails: sign-in codes and invites, sent through Gmail SMTP set up in the Supabase dashboard)
     - Browser Geolocation. The live location is used only for:
       - (a) **Use my location** on the Plan page: one reading when I click it, rounded to 4 decimals and sent only to reverse lookup: Photon `/reverse`, or `api/geocode.js` (Geoapify reverse) when Photon fails.
       - (b) The Today page's time left: the current coordinates, rounded to 4 decimals, are sent only to OSRM as the route's first point, at most once every 2 minutes and only when I've moved more than 0.5 mi since the last call.
@@ -94,5 +92,5 @@ Keep files under about 400 lines; split by feature if one grows past that.
 
 ## After each step
 
-23. Tell me: what changed (files), how to test it (steps + what I should see), and anything I need to do outside the code (Supabase SQL, Vercel env vars, Stadia or Resend settings).
+23. Tell me: what changed (files), how to test it (steps + what I should see), and anything I need to do outside the code (Supabase SQL or dashboard settings such as SMTP, Vercel env vars, Stadia settings).
 24. If you tried something that didn't work and changed approach, say so in one line, so I can write about it in the README.

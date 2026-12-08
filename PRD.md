@@ -23,6 +23,7 @@ Built from my Mini Project 3 (`SamYe-git/road-trip-planner`, copied in the first
 | (not in proposal) | **Intro animation** (desktop, first visit) | Gives the app its own identity; replaces MP3's pixel cab. |
 | Find along the road with Overpass (as in MP3) | **Find along the road with Geoapify Places**, through `api/places.js` | The public Overpass servers refused, timed out or returned 504 on route searches, so it never showed results. |
 | Place search only with Photon | **Photon with a 6 s time limit, then Geoapify geocoding** through `api/geocode.js` | Photon sometimes hangs: requests stayed pending, so search and the map's click popover froze. |
+| Invite emails from `api/invite.js` through Resend | **Supabase Auth emails through Gmail SMTP:** an invite is a row in `invites` plus a sign-in code email; `accept_invites()` adds the person at sign-in | Resend needs a verified custom domain, which I don't have. Gmail SMTP needs no domain, and the sign-in code is all an invitee needs. |
 | (not in proposal) | **Drag to reorder with pointer events**, not HTML5 drag-and-drop | HTML5 drag-and-drop doesn't work with touch, and stops must be movable on a phone. |
 | (not in proposal) | **Route colored by day by cutting OSRM's one route shape at each stop** | Asking OSRM for every turn (`steps=true`) to get per-leg shapes makes a much larger response; the overview shape already passes through every stop. |
 
@@ -59,7 +60,7 @@ On a phone, a trip opens on **Today** when the trip is in progress, otherwise on
 
 ### 2. Accounts and My trips
 
-- Sign in with email. Supabase sends a **6-digit code** (better than a magic link on a phone, where the link may open in another browser). TODO: test on my phone.
+- Sign in with email. Supabase sends a **6-digit code** (better than a magic link on a phone, where the link may open in another browser), as a Supabase Auth email sent through Gmail SMTP (set up in the Supabase dashboard). TODO: test on my phone.
 - My trips: one card per trip (name, dates, start → end, members' initials, "in progress" tag), newest first. **New trip** asks for a name or goes straight to the copilot.
 - Signed out: the Plan page works for a trip in memory, but Save says "Sign in to save this trip". After signing in, that trip is saved to my account.
 
@@ -109,7 +110,7 @@ Layout (desktop): top bar, day cards on the left, map in the center, copilot dra
 
 ### 5. Collaboration
 
-- **Invite** (editors): type an email. The app sends an invite email ("Sam invited you to Texas → Boston") from `api/invite.js` through an email service (Resend). When that person signs in with that email, the trip is in their My trips. Every editor can change everything, including inviting others. Members list shows invited-but-not-joined emails with **Cancel invite**.
+- **Invite** (editors): type an email. The app adds a row to `invites` and asks Supabase Auth to send a sign-in code to that address (a Supabase Auth email through Gmail SMTP; no email code of my own and no `api/invite.js`). When that person signs in with that email, `accept_invites()` adds them to the trip, so it is in their My trips. Every editor can change everything, including inviting others. Members list shows invited-but-not-joined emails with **Cancel invite**.
 - **Share view link** (viewers): turn on to get a link with a random id. Anyone with it sees the plan and map, read-only, without signing in. Turning it off makes the link show "This trip isn't shared." **New link** replaces the id.
 - Editing a different stop at the same time as someone else never loses either change (one row per stop).
 
@@ -146,21 +147,20 @@ Layout (desktop): top bar, day cards on the left, map in the center, copilot dra
 | Geoapify Places | Find along the road, only from `api/places.js` | Key in Vercel only |
 | Leaflet (pinned version) + map tiles | Map. Idea: Stamen Watercolor tiles from Stadia Maps (domain-authorized, no key in code) with a labels layer. TODO: test look and limits | Domain registered with Stadia |
 | OpenRouter | Copilot model, only from `api/copilot.js`. TODO: model name | Key in Vercel only |
-| Resend | Invite emails, only from `api/invite.js`. Needs a verified domain. TODO: domain | Key in Vercel only |
-| Supabase | Auth (email code), database, Realtime | Public anon key in the page; service key in Vercel only, if needed |
+| Supabase | Auth (email code, also used to invite), database, Realtime. Auth emails go out through Gmail SMTP, set in the Supabase dashboard | Public anon key in the page; the Gmail app password only in the Supabase dashboard, never in the repo |
 | Browser Geolocation | Only: **Use my location** on the Plan page (one reading, sent only to reverse lookup: Photon `/reverse`, or `api/geocode.js` when Photon fails); Today's time left (sent only to OSRM, as above); `drive_log` at a driver swap or Park. Never stored anywhere else, never sent to Supabase (except `drive_log`), OpenRouter, Geoapify (except that reverse lookup) or any other service, never shared with other members | Permission |
 
 ### Supabase tables (all with RLS)
 
 | Table | Columns | Who can read / write |
 |---|---|---|
-| `trips` | `id`, `name`, `start_at`, `daily_limit_min`, `drivers` (text[]), `share_id`, `is_shared`, `version`, `created_by`, `updated_at` | Members read and update. Any signed-in user can create one (and becomes its first member). |
-| `trip_members` | `trip_id`, `user_id`, `email`, `joined_at` | Members read the trip's members. Rows are created by the create-trip and accept-invites functions. |
+| `trips` | `id`, `name`, `start_at`, `daily_limit_min`, `drivers` (text[]), `share_id`, `is_shared`, `version`, `created_by`, `updated_at` | Members read, update and delete. Any signed-in user can create one (and becomes its first member). Deleting a trip deletes its stops, members, invites, log, activity and chats. |
+| `trip_members` | `trip_id`, `user_id`, `email`, `joined_at` | Members read the trip's members. Rows are created by the create-trip and accept-invites functions. A member can delete only their own row (leave the trip). |
 | `invites` | `trip_id`, `email`, `invited_by`, `created_at` | Members read, create and delete invites of their trips. |
 | `stops` | `id`, `trip_id`, `position` (number, for ordering without renumbering), `name`, `label` ("city, ST"), `lat`, `lon`, `type` (`stay` / `quick`), `minutes`, `leave_at`, `reached_at`, `updated_by`, `updated_at` | Members read and write. |
 | `drive_log` | `id`, `trip_id`, `driver` (name or null for Park), `at`, `lat`, `lon`, `created_by` | Members read and write. |
 | `activity` | `id`, `trip_id`, `user_id`, `text`, `at` | Members read and add. |
-| `copilot_messages` | `id`, `trip_id`, `user_id`, `role`, `content` (JSON), `at` | Only the user who wrote them. |
+| `copilot_messages` | `id`, `trip_id`, `user_id`, `role`, `content` (JSON), `at` | Only the user who wrote them: read, add, and delete (clear my chat). |
 
 - `trips.version` goes up on any change to the trip or its stops (a trigger), so a copilot draft knows if the trip changed since it was made.
 - Database functions (security definer): `accept_invites()` turns invites for my email into memberships at sign-in; `get_shared_trip(share_id)` returns the trip and stops for the view link only when `is_shared` is true. Nothing else is readable without signing in.
@@ -171,7 +171,6 @@ Layout (desktop): top bar, day cards on the left, map in the center, copilot dra
 | Item | Status |
 |---|---|
 | Intro video, cockpit picture, glovebox clip | In progress (Gemini/Veo, prompts in project files) |
-| Domain name (for invites and the site) | TODO |
 | OpenRouter model and my own key with a credit limit | TODO |
 | Stadia Maps account, domain registered | TODO |
 | Test trip: Austin, TX → Boston, MA | Have |
@@ -228,7 +227,6 @@ Layout (desktop): top bar, day cards on the left, map in the center, copilot dra
 - Gas: MPG and tank size, when to fill up, cost split per person.
 - Weather at arrival for each overnight town.
 - Roles (viewer-only members, owner who can remove people).
-- Custom domain for the whole site (needed for invites anyway).
 - Photos or notes per stop, a trip journal after the trip.
 
 ## Build order
