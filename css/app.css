@@ -85,7 +85,20 @@ input[type="datetime-local"]::-webkit-date-and-time-value { text-align: left; }
 .logo span { white-space: nowrap; }
 .logo span:first-child { color: var(--suv-red); }
 .trip-name { flex: 1; min-width: 0; margin: 0; font: 600 18px var(--font-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.topbar .btn-text { flex: none; margin-right: calc(var(--space) * -1.5); }
+.topbar .btn-text { flex: none; margin-left: auto; margin-right: calc(var(--space) * -1.5); }
+
+/* My trips: + New trip, then the saved trips as cards */
+.trips { padding: calc(var(--space) * 4) calc(var(--space) * 3) calc(var(--space) * 6); }
+.page-title { margin: 0 0 calc(var(--space) * 3); font-family: var(--font-title); font-style: italic; font-weight: 400; font-size: var(--t-title); line-height: 1.1; }
+.trips .hint { margin-bottom: calc(var(--space) * 2); }
+.trip-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: calc(var(--space) * 2); }
+.trip-card { display: flex; flex-direction: column; gap: calc(var(--space) / 2); min-height: calc(var(--space) * 15); padding: calc(var(--space) * 2); color: var(--ink); text-decoration: none; background: var(--paper-raised); border-radius: var(--radius); box-shadow: var(--shadow-1); }
+.trip-card h2 { margin: 0; font: 600 18px var(--font-ui); overflow-wrap: anywhere; }
+.trip-card:hover h2 { text-decoration: underline; }
+.trip-card p { margin: 0; font-size: var(--t-small); color: var(--ink-soft); overflow-wrap: anywhere; }
+.trip-card .saved { margin-top: auto; padding-top: var(--space); font-size: var(--t-label); }
+.trip-card.new { flex-direction: row; align-items: center; justify-content: center; gap: var(--space); font-weight: 600; background: transparent; border: 1px dashed var(--line); box-shadow: none; transition: background var(--fast) var(--ease); }
+.trip-card.new:hover { background: var(--paper-sunk); }
 
 /* Plan page: day list left, map right */
 .plan { display: grid; grid-template-columns: var(--daylist-w) 1fr; height: calc(100dvh - var(--topbar-h)); }
@@ -160,6 +173,7 @@ input[type="datetime-local"]::-webkit-date-and-time-value { text-align: left; }
 
 @media (max-width: 640px) {
   .logo { display: grid; }
+  .trips { padding: calc(var(--space) * 3) calc(var(--space) * 2) calc(var(--space) * 4); }
   .plan { display: block; height: auto; }
   .daylist { overflow: visible; border-right: 0; }
   .map-area { display: none; }

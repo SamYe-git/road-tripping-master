@@ -7,7 +7,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,wght@1,400;1,700&family=DM+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400;600&display=swap">
-<link rel="stylesheet" href="css/styles.css">
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/app.css">
 </head>
@@ -20,34 +19,11 @@
 </header>
 
 <main>
-    <!-- Screen 1: the pixel cab -->
-    <section class="cab" id="cab" aria-label="Truck cab">
-      <div class="stage">
-        <canvas id="cabCanvas" width="320" height="180" tabindex="0"
-          aria-label="Pixel truck cab. Drag the steering wheel, or use the left and right arrow keys, to turn. Drag the shifter, click a gear letter, or use the up and down arrow keys to change gear. Click the glovebox, or press G or Enter, to open your trip archive."></canvas>
-        <section class="tray" id="tray" aria-label="Trip archive" hidden>
-          <div class="tray-head">
-            <h2>Glovebox · Trip archive</h2>
-            <button type="button" class="px-btn" id="closeTray">Close ×</button>
-          </div>
-          <div class="shelf" id="shelf" role="group" aria-label="Saved trips, oldest on the left"></div>
-          <div class="tray-foot">
-            <p id="trayNote"></p>
-            <button type="button" class="px-btn solid" id="unfold">Unfold map</button>
-          </div>
-        </section>
-      </div>
-      <div class="cab-controls">
-        <div class="gears" role="group" aria-label="Gear">
-          <span class="gear-label">Gear</span>
-          <button type="button" class="px-btn gear" data-g="P" aria-pressed="true">P</button>
-          <button type="button" class="px-btn gear" data-g="R" aria-pressed="false">R</button>
-          <button type="button" class="px-btn gear" data-g="N" aria-pressed="false">N</button>
-          <button type="button" class="px-btn gear" data-g="D" aria-pressed="false">D</button>
-        </div>
-        <button type="button" class="px-btn" id="openBox">Open glovebox</button>
-        <p class="cab-hint">Drag the wheel (or ← →) to steer · drag the shifter back to D (or ↓) to drive · click the glovebox.</p>
-      </div>
+    <!-- My trips: the saved trips as cards -->
+    <section class="trips" id="trips" aria-labelledby="tripsTitle" hidden>
+      <h1 class="page-title" id="tripsTitle" tabindex="-1">My trips</h1>
+      <p class="hint" id="tripsNote" hidden></p>
+      <div class="trip-grid" id="tripGrid"></div>
     </section>
 
     <!-- The Plan page: trip form and route on the left, map on the right -->
@@ -92,7 +68,6 @@
     </section>
 </main>
 
-<script src="js/cab.js"></script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

@@ -21,27 +21,33 @@ var planBtn = document.getElementById('planBtn');
 var routeLink = document.getElementById('routeLink');
 var leaveInput = document.getElementById('leave');
 var timeEls = [];             // per stop: { arrive, earliest, leave, stayErr, arrival, day } filled by render() and updateTimes()
+var routeSeq = 0;             // counts route requests, so only the newest one lands
 
 // Routes the given stops. Only on success do they become the trip; on failure the trip stays as it was.
 export async function routeTrip(next) {
+  var seq = ++routeSeq;
   trip.openLeg = -1;
   planBtn.disabled = true;
   routeEl.replaceChildren(loadingBox('Plotting your route. Finding each stop and timing every drive…'));
   try {
     var r = await getRoute(next);
+    if (seq !== routeSeq) return; // another trip was opened or started meanwhile
     trip.stops = next;
     trip.legs = r.legs;
     trip.total = r.total;
     render();
   } catch (e) {
+    if (seq !== routeSeq) return;
     routeEl.replaceChildren(warnBox('Couldn’t reach the route service. Check your connection, then try again. Your stops are still here.', function () { routeTrip(next); }));
   } finally {
-    planBtn.disabled = false;
+    if (seq === routeSeq) planBtn.disabled = false;
   }
 }
 
 // Clears the trip for a new one. The trip that was there stays saved.
 export function clearTrip() {
+  routeSeq++;
+  planBtn.disabled = false;
   trip.currentId = null;
   trip.stops = [];
   trip.legs = [];
@@ -81,6 +87,10 @@ function updateTimes() {
   });
   // every change (route, type, minutes, Leave on, Leave) ends here
   trip.currentId = saveTrip(trip.currentId, leaveInput.value, trip.stops, trip.legs, trip.total);
+  // once saved, the address names the trip, so a reload or Back opens it again
+  if (trip.currentId != null && location.hash.indexOf('#/plan') === 0 && location.hash !== '#/plan/' + trip.currentId) {
+    history.replaceState(null, '', '#/plan/' + trip.currentId);
+  }
 }
 
 leaveInput.addEventListener('input', updateTimes);
