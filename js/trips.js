@@ -18,7 +18,7 @@ function tripCard(t) {
   var a = el('a', 'trip-card');
   a.href = '#/plan/' + t.id;
   var route = t.stops[0].name + ' → ' + t.stops[t.stops.length - 1].name;
-  a.appendChild(el('h2', null, route));
+  a.appendChild(el('h2', null, t.name || route));
   var meta = route + ' · ' + t.stops.length + ' stops';
   if (t.legs && typeof t.legs.miles === 'number') meta += ' · ' + t.legs.miles.toLocaleString('en-US') + ' mi';
   a.appendChild(el('p', null, meta));

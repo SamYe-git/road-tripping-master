@@ -1,0 +1,286 @@
+// Day cards: the card (day badge, date, "from → to", hours bar, warnings), the time fields on a stop
+// (a Quick stop's minutes, a Stay's Leave on), and dragging a stop to a new place
+
+import { el, icon, dateField } from './ui.js';
+import { clock, dayDate, hm, stayErrText } from './plan.js';
+
+var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+var COPILOT_SOON = 'The copilot arrives in step 6';
+var LIFT_PX = 4;           // a drag starts once the pointer moves this far
+var EDGE_PX = 48;          // dragging this close to the list's top or bottom scrolls it
+var SCROLL_PX = 12;        // per frame
+
+// A day's color, 1 to 7, repeating after 7 (the dc1 … dc7 classes)
+export function dayColor(index) {
+  return index % 7 + 1;
+}
+
+// ---------- Day card ----------
+
+// The card for one day: its rows go in .body; fillDay() writes the date, hours bar and warnings.
+// onShow runs when the header is clicked (fits the map to the day).
+export function dayCard(day, onShow) {
+  var card = el('section', 'day-card dc' + dayColor(day.index));
+  var h = el('h2', 'day-h');
+  var head = el('button', 'day-head');
+  head.type = 'button';
+  head.title = 'Show this day on the map';
+  var top = el('span', 'day-top');
+  top.appendChild(el('span', 'badge', 'Day ' + (day.index + 1)));
+  var date = el('span', 'day-date');
+  top.appendChild(date);
+  head.appendChild(top);
+  head.appendChild(el('span', 'day-title', day.from + ' → ' + day.to));
+  head.addEventListener('click', onShow);
+  h.appendChild(head);
+  card.appendChild(h);
+  var meter = el('div', 'meter');
+  card.appendChild(meter);
+  var body = el('div', 'day-body');
+  card.appendChild(body);
+  return { card: card, body: body, date: date, meter: meter };
+}
+
+// The date, then the hours bar against the limit (all bars share one scale, so days compare) and the
+// day's warnings; a loading line while the drive times aren't known yet
+export function fillDay(c, day, limit, scale) {
+  c.date.textContent = day.date != null ? dayDate(day.date) : '';
+  if (day.driveMinutes == null) {
+    var box = el('div', 'loading-box');
+    box.appendChild(el('p', 'hint', 'Getting drive times…'));
+    box.appendChild(el('span', 'skeleton'));
+    c.meter.replaceChildren(box);
+    return;
+  }
+  c.meter.replaceChildren(hoursBar(day.driveMinutes, limit, scale));
+  var over = null, late = null;
+  day.warnings.forEach(function (w) {
+    if (w.kind === 'over_limit') over = w;
+    if (w.kind === 'late') late = w;
+  });
+  if (over) c.meter.appendChild(warning(hm(over.minutes) + ' · over your ' + hm(over.limit) + ' limit', 'over'));
+  else c.meter.appendChild(el('p', 'hours-label', hm(day.driveMinutes) + ' of ' + hm(limit)));
+  if (late) c.meter.appendChild(warning('Arrives at ' + clock(new Date(late.at), new Date(day.date)) + '. Consider stopping earlier.'));
+}
+
+// 8px bar: fill up to the hours driven, a tick at the limit; over the limit the fill runs past the tick
+function hoursBar(min, limit, scale) {
+  var bar = el('div', min > limit ? 'hours over' : 'hours');
+  bar.setAttribute('aria-hidden', 'true'); // the label under it says the same
+  var fill = el('span', 'hours-fill');
+  fill.style.width = (min / scale * 100) + '%';
+  var tick = el('span', 'hours-tick');
+  tick.style.left = 'calc(' + (limit / scale * 100) + '% - 1px)';
+  bar.appendChild(fill);
+  bar.appendChild(tick);
+  return bar;
+}
+
+// A warning with Ask copilot to fix, which stays disabled until the copilot is built
+function warning(text, cls) {
+  var box = el('div', 'day-warn');
+  box.appendChild(el('p', cls, text));
+  var b = el('button', 'btn-text', 'Ask copilot to fix');
+  b.type = 'button';
+  b.title = COPILOT_SOON;
+  b.setAttribute('aria-disabled', 'true');
+  box.appendChild(b);
+  return box;
+}
+
+// ---------- Time fields ----------
+
+// A Quick stop's minutes, as a "45 min" pill. onChange runs after a valid change.
+export function minutesField(s, onChange) {
+  var wrap = el('label', 'mins-pill');
+  var input = el('input');
+  input.type = 'number';
+  input.min = '0';
+  input.step = '1';
+  input.inputMode = 'numeric';
+  input.setAttribute('aria-label', 'Minutes at ' + s.name);
+  input.value = s.minutes == null ? '' : String(s.minutes);
+  wrap.appendChild(input);
+  wrap.appendChild(document.createTextNode('min'));
+  var err = el('p', 'err', 'Enter minutes as 0 or more.');
+  err.hidden = true;
+
+  input.addEventListener('input', function () {
+    var raw = input.value.trim();
+    var n = Number(raw);
+    if (input.validity.badInput || (raw !== '' && !(n >= 0))) {
+      input.setAttribute('aria-invalid', 'true');
+      err.hidden = false;
+      return; // times keep their last valid values
+    }
+    input.removeAttribute('aria-invalid');
+    err.hidden = true;
+    s.minutes = raw === '' ? null : n;
+    onChange();
+  });
+  return { label: wrap, err: err };
+}
+
+// The "Leave on" field on a Stay. arrival() gives { at (ms or null), day (Date the time is shown against) }.
+export function leaveOnField(s, arrival, onChange) {
+  var wrap = el('label', 'field');
+  wrap.appendChild(el('span', 'label', 'Leave on'));
+  var input = el('input');
+  input.type = 'datetime-local';
+  input.value = s.leave_at || '';
+  wrap.appendChild(dateField(input));
+  var err = el('p', 'err');
+  err.hidden = true;
+
+  input.addEventListener('input', function () {
+    var a = arrival();
+    if (input.value && a.at != null && new Date(input.value).getTime() < a.at) {
+      input.setAttribute('aria-invalid', 'true');
+      err.textContent = stayErrText(a.at, a.day);
+      err.hidden = false;
+      return; // times keep their last valid values
+    }
+    input.removeAttribute('aria-invalid');
+    s.leave_at = input.value || null;
+    onChange();
+  });
+  return { label: wrap, err: err };
+}
+
+// ---------- Drag to reorder ----------
+
+// The grip on a middle stop's row. host holds every row. Dragging moves the stop among the middle stops,
+// within or across days: onMove(from, to) with indexes into the trip's stops.
+export function grip(row, host, onMove) {
+  var g = el('span', 'grip');
+  g.appendChild(icon('grip', 16));
+  g.addEventListener('pointerdown', function (e) {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    drag(e, g, row, host, onMove);
+  });
+  return g;
+}
+
+function drag(e, g, row, host, onMove) {
+  var rows = Array.prototype.slice.call(host.querySelectorAll('.stop[data-mid]'));
+  var all = host.querySelectorAll('.stop');
+  var from = rows.indexOf(row);
+  var others = rows.filter(function (r) { return r !== row; });
+  var targets = others.concat([all[all.length - 1]]); // the gap opens before one of these (or the Destination)
+  var scroller = scrollerOf(host);
+  var rect = row.getBoundingClientRect();
+  var grabY = e.clientY - rect.top;
+  var startY = e.clientY;
+  var lastY = e.clientY;
+  // The other rows' middles in the list's own coordinates, measured once: a row hops when the pointer passes it
+  var mids = others.map(function (r) {
+    var b = r.getBoundingClientRect();
+    return b.top + b.height / 2 + scroller.scrollTop;
+  });
+  var slot = from;
+  var ghost = null, gap = null, frame = 0, done = false;
+  g.setPointerCapture(e.pointerId);
+
+  function lift() {
+    ghost = row.cloneNode(true);
+    ghost.classList.add('lifted');
+    ghost.removeAttribute('tabindex');
+    ghost.setAttribute('aria-hidden', 'true');
+    ghost.style.left = rect.left + 'px';
+    ghost.style.width = rect.width + 'px';
+    document.body.appendChild(ghost);
+    gap = openGap(row, rect.height, false);
+    row.classList.add('drag-src');
+    document.body.classList.add('dragging');
+    frame = requestAnimationFrame(edgeScroll);
+  }
+
+  function place() {
+    ghost.style.top = (lastY - grabY) + 'px';
+    var y = lastY + scroller.scrollTop;
+    var k = mids.filter(function (m) { return m < y; }).length;
+    if (k === slot) return;
+    slot = k;
+    closeGap(gap);
+    gap = openGap(k === from ? row : targets[k], rect.height, true);
+  }
+
+  function edgeScroll() {
+    var top, bottom;
+    if (scroller === document.scrollingElement) {
+      top = document.querySelector('.topbar').getBoundingClientRect().bottom;
+      bottom = innerHeight;
+    } else {
+      var r = scroller.getBoundingClientRect();
+      top = r.top;
+      bottom = r.bottom;
+    }
+    var step = lastY < top + EDGE_PX ? -SCROLL_PX : lastY > bottom - EDGE_PX ? SCROLL_PX : 0;
+    if (step) {
+      scroller.scrollTop += step;
+      place();
+    }
+    frame = requestAnimationFrame(edgeScroll);
+  }
+
+  function move(ev) {
+    lastY = ev.clientY;
+    if (!ghost) {
+      if (Math.abs(lastY - startY) < LIFT_PX) return;
+      lift();
+    }
+    place();
+  }
+
+  function end(ev) {
+    if (done) return;
+    done = true;
+    g.removeEventListener('pointermove', move);
+    g.removeEventListener('pointerup', end);
+    g.removeEventListener('pointercancel', end);
+    g.removeEventListener('lostpointercapture', end);
+    if (!ghost) return;
+    cancelAnimationFrame(frame);
+    ghost.remove();
+    host.querySelectorAll('.drop-gap').forEach(function (x) { x.remove(); });
+    row.classList.remove('drag-src');
+    document.body.classList.remove('dragging');
+    // the rows may have been redrawn meanwhile (a route landed): then the drop is dropped
+    if (ev.type === 'pointerup' && slot !== from && row.isConnected) onMove(from + 1, slot + 1);
+  }
+
+  g.addEventListener('pointermove', move);
+  g.addEventListener('pointerup', end);
+  g.addEventListener('pointercancel', end);
+  g.addEventListener('lostpointercapture', end);
+}
+
+// The element that scrolls the list: the day list on wide screens, the page on a phone
+function scrollerOf(node) {
+  for (var n = node.parentElement; n; n = n.parentElement) {
+    var o = getComputedStyle(n).overflowY;
+    if ((o === 'auto' || o === 'scroll') && n.scrollHeight > n.clientHeight) return n;
+  }
+  return document.scrollingElement;
+}
+
+// An empty slot the height of the dragged row, opening with --slow (at once with reduced motion)
+function openGap(before, h, animate) {
+  var gap = el('div', 'drop-gap');
+  gap.setAttribute('aria-hidden', 'true');
+  var grow = animate && !still;
+  gap.style.height = (grow ? 0 : h) + 'px';
+  before.before(gap);
+  if (grow) {
+    gap.getBoundingClientRect(); // lay out at 0 first, so the height transitions
+    gap.style.height = h + 'px';
+  }
+  return gap;
+}
+
+function closeGap(gap) {
+  if (still) { gap.remove(); return; }
+  gap.style.height = '0px';
+  gap.addEventListener('transitionend', function () { gap.remove(); }, { once: true });
+}

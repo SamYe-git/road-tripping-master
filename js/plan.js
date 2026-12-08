@@ -1,6 +1,7 @@
-// Pure trip logic: arrival and leave times, the best gap for a new stop, validation, Google Maps links. No DOM, no fetch.
+// Pure trip logic: days and their times and warnings, the best gap for a new stop, trip settings, validation,
+// cutting the route into legs, Google Maps links. No DOM, no fetch.
 
-// ---------- Arrival and leave times ----------
+// ---------- Times ----------
 
 // "9:40 AM", or "Sat 1:15 AM" when it's no longer the departure day
 export function clock(d, startDay) {
@@ -13,52 +14,166 @@ export function stayErrText(arrival, depart) {
   return 'Leave after you arrive (' + clock(new Date(arrival), depart) + ').';
 }
 
-// Arrival and leave times for every stop, from Leave (a datetime-local value), the legs,
-// each Quick stop's minutes and each Stay's Leave on. Per stop:
-//   arrival  ms, or null once the time is unknown
-//   day      the departure day its arrival is shown against
-//   unset    true when the time is unknown because a Stay before it has no Leave on
-//   earliest true when a Quick stop before it has no minutes yet
-//   late     true on a Stay whose stored Leave on falls before its arrival
-//   leave    ms, or null; leaveDay is the departure day it is shown against
-export function stopTimes(stops, legs, leave) {
-  var depart = leave ? new Date(leave) : null;  // the day that needs no weekday
-  var t = depart ? depart.getTime() : null;
-  var unset = false;          // true after a Stay with no Leave on
-  var guess = false;          // true once a Quick stop before this one has no minutes yet
-  return stops.map(function (s, i) {
-    var x = { arrival: null, day: depart, unset: false, earliest: false, late: false, leave: null, leaveDay: null };
+// "Fri Dec 18"
+export function dayDate(ms) {
+  return new Date(ms).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+}
+
+// Whole minutes as "9 h 40 m", "8 h" or "45 min"
+export function hm(min) {
+  var h = Math.floor(min / 60), r = min % 60;
+  if (!h) return r + ' min';
+  return r ? h + ' h ' + r + ' m' : h + ' h';
+}
+
+// ---------- Days ----------
+
+export var DEFAULT_LIMIT_MIN = 8 * 60;
+var MIN = 60000;
+var LATE_HOUR = 22;          // arriving after 10:00 PM is late
+var LEAVE_HOUR = 8;          // a Stay with no Leave on leaves at 8:00 AM
+
+// A datetime-local value ("2026-12-18T08:00", local time) as ms, or null when empty or unreadable
+function toMs(v) {
+  if (!v) return null;
+  var n = new Date(v).getTime();
+  return isNaN(n) ? null : n;
+}
+
+// hour:00 on the date of ms plus the given days
+function at(ms, days, hour) {
+  var d = new Date(ms);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + days, hour).getTime();
+}
+
+// A Stay with no Leave on: 8:00 AM the morning after the day started, or the first 8:00 AM after
+// the arrival when the drive ran past that
+function defaultLeave(dayStart, arrival) {
+  var t = at(dayStart, 1, LEAVE_HOUR);
+  while (t < arrival) t = at(t, 1, LEAVE_HOUR);
+  return t;
+}
+
+// The trip as days. A day ends at a Stay (a middle stop) or at the Destination; the Stay's Leave on
+// starts the next day (8:00 AM the next morning when it has none). Day 1 starts at trip.start_at.
+// trip: { start_at, daily_limit_min, stops: [{ name, type, minutes, leave_at }] }
+// legs: [{ duration (s) }], legs[i] from stops[i] to stops[i + 1]; null (or the wrong length) while the
+// route loads, which leaves drive minutes and times unknown.
+// Per day:
+//   index         0 for Day 1
+//   date          ms when the day starts (leaves), or null when unknown
+//   from, to      the names of its first stop (Start or last night's Stay) and its last (Stay or Destination)
+//   stops         per stop of this day: { i (index in trip.stops), arrival (ms or null), earliest (a Quick
+//                 stop before it has no minutes yet), leave (ms or null), defaultLeave (a Stay with no
+//                 Leave on), leaveEarly (a Stay whose Leave on falls before its arrival) }
+//                 Day 2 onward doesn't list last night's Stay: it is the last stop of the day before.
+//   legs          indexes into legs: the drives that end at this day's stops
+//   driveMinutes  OSRM drive time only (Quick stop minutes don't count), or null while loading
+//   end           arrival at its last stop (ms or null)
+//   warnings      { kind: 'over_limit', minutes, limit } and { kind: 'late', at }
+export function splitDays(trip, legs) {
+  var stops = trip.stops || [];
+  if (stops.length < 2) return [];
+  var timed = Array.isArray(legs) && legs.length === stops.length - 1;
+  var limit = trip.daily_limit_min || DEFAULT_LIMIT_MIN;
+  var last = stops.length - 1;
+  var days = [];
+  var t = toMs(trip.start_at);  // the clock, null once unknown
+  var guess = false;            // a Quick stop earlier today has no minutes yet
+  var day = newDay(0, t, stops[0].name, timed);
+
+  stops.forEach(function (s, i) {
+    var x = { i: i, arrival: null, earliest: false, leave: null, defaultLeave: false, leaveEarly: false };
     if (i > 0) {
-      if (t != null) {
-        t += Math.round(legs[i - 1].duration / 60) * 60000; // whole minutes, matching the leg label
-        x.arrival = t;
-      }
-      x.unset = t == null && unset;
+      var drive = timed ? Math.round(legs[i - 1].duration / 60) : null; // whole minutes, matching the leg label
+      day.legs.push(i - 1);
+      if (timed) day.driveMinutes += drive;
+      t = t != null && timed ? t + drive * MIN : null;
+      x.arrival = t;
       x.earliest = t != null && guess;
     }
-    if (i > 0 && i < stops.length - 1) {
-      if (s.type === 'stay') {
-        if (s.leaveOn) {
-          var on = new Date(s.leaveOn).getTime();
-          if (!depart) depart = new Date(on); // no Leave set: count days from this Leave on
-          // A stored Leave on can fall behind the arrival when something earlier changes
-          x.late = x.arrival != null && on < x.arrival;
-          t = on;
-          unset = false;
-          guess = false;      // the times restart from a fixed Leave on
-        } else {
-          t = null;
-          unset = true;
-        }
+    day.stops.push(x);
+    var stay = i > 0 && i < last && s.type === 'stay';
+    if (i === last || stay) {
+      day.to = s.name;
+      day.end = x.arrival;
+      warn(day, limit);
+      days.push(day);
+      if (!stay) return;
+      var on = toMs(s.leave_at);
+      if (on != null) {
+        x.leaveEarly = x.arrival != null && on < x.arrival;
+        t = on;
       } else {
-        if (s.minutes == null) guess = true;
-        if (t != null) t += (s.minutes || 0) * 60000;
+        x.defaultLeave = true;
+        t = x.arrival != null ? defaultLeave(day.date, x.arrival) : null;
       }
+      x.leave = t;
+      guess = false;            // the times restart from a fixed time
+      day = newDay(days.length, t, s.name, timed);
+      return;
+    }
+    if (i > 0) {
+      if (s.minutes == null) guess = true;
+      if (t != null) t += (s.minutes || 0) * MIN;
     }
     x.leave = t;
-    x.leaveDay = depart;
-    return x;
   });
+  return days;
+}
+
+function newDay(index, date, from, timed) {
+  return { index: index, date: date, from: from, to: null, stops: [], legs: [], driveMinutes: timed ? 0 : null, end: null, warnings: [] };
+}
+
+function warn(day, limit) {
+  if (day.driveMinutes != null && day.driveMinutes > limit) {
+    day.warnings.push({ kind: 'over_limit', minutes: day.driveMinutes, limit: limit });
+  }
+  if (day.end != null && day.date != null && day.end > at(day.date, 0, LATE_HOUR)) {
+    day.warnings.push({ kind: 'late', at: day.end });
+  }
+}
+
+// ---------- Trip settings ----------
+
+// The daily driving limit typed in hours: its minutes, or null unless it is 1 to 14 in steps of 0.5
+export function limitMinutes(text) {
+  var raw = String(text).trim();
+  var h = Number(raw);
+  if (raw === '' || !(h >= 1 && h <= 14) || h * 2 !== Math.round(h * 2)) return null;
+  return h * 60;
+}
+
+// "Sam, Alex , " → ["Sam", "Alex"]
+export function parseDrivers(text) {
+  return String(text).split(',').map(function (n) { return n.trim(); }).filter(Boolean);
+}
+
+// ---------- Route shape ----------
+
+// Cuts the route's shape into one piece per leg, so each day can be drawn in its own color.
+// coords: the shape's [lon, lat] points; points: the route's waypoints as [lon, lat], first to last.
+// Each waypoint is cut at the nearest shape point after the previous cut.
+export function splitShape(coords, points) {
+  var cuts = [0];
+  var from = 0;
+  for (var k = 1; k < points.length - 1; k++) {
+    var best = from, least = Infinity;
+    for (var j = from; j < coords.length; j++) {
+      var dx = coords[j][0] - points[k][0], dy = coords[j][1] - points[k][1];
+      if (dx * dx + dy * dy < least) {
+        least = dx * dx + dy * dy;
+        best = j;
+      }
+    }
+    cuts.push(best);
+    from = best;
+  }
+  cuts.push(coords.length - 1);
+  var pieces = [];
+  for (var c = 0; c < cuts.length - 1; c++) pieces.push(coords.slice(cuts[c], cuts[c + 1] + 1));
+  return pieces;
 }
 
 // The default Leave: the next full hour from now, as a datetime-local value ("2026-12-07T15:00")

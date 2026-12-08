@@ -2,15 +2,16 @@
 
 import { placeField } from './search.js';
 import { trip, routeTrip, clearTrip, addInBestGap, selectStop } from './planner.js';
-import { readTrips, moveOldTrip } from './storage.js';
+import { readTrips, migrateTrips } from './storage.js';
 import { nextFullHour } from './plan.js';
 import { showTrips } from './trips.js';
 import { setupMap } from './map.js';
+import { setupSettings } from './settings.js';
 import { toast } from './ui.js';
 
 var tripsPage = document.getElementById('trips');
 var plan = document.getElementById('plan');
-var tripName = document.getElementById('tripName');
+var tripTitle = document.getElementById('tripTitle');
 var leaveInput = document.getElementById('leave');
 
 // Each field ranks its results near the other picked stop
@@ -46,13 +47,14 @@ async function addFromMap(place) {
 }
 
 setupMap({ near: mapNear, add: addFromMap, select: selectStop });
+setupSettings();
 
 // Clears the Plan page for a new trip. The trip that was there stays saved.
 function newTrip() {
   clearTrip();
   start.set(null);
   dest.set(null);
-  leaveInput.value = nextFullHour(new Date());
+  leaveInput.value = trip.start_at = nextFullHour(new Date());
 }
 
 document.getElementById('tripForm').addEventListener('submit', function (e) {
@@ -71,7 +73,7 @@ var firstRoute = true;   // no focus move on page load
 function show(page, focusEl) {
   tripsPage.hidden = page !== 'trips';
   plan.hidden = page !== 'plan';
-  tripName.hidden = page !== 'plan';
+  tripTitle.hidden = page !== 'plan';
   window.scrollTo(0, 0);
   if (!firstRoute) focusEl.focus({ preventScroll: true });
 }
@@ -88,7 +90,10 @@ function openTrip(id) {
   if (trip.currentId === id && trip.stops.length) return; // already open
   newTrip();
   trip.currentId = t.id;
-  leaveInput.value = t.leave || '';
+  trip.name = t.name;
+  trip.daily_limit_min = t.daily_limit_min;
+  trip.drivers = t.drivers;
+  leaveInput.value = trip.start_at = t.start_at;
   start.set(t.stops[0]);
   dest.set(t.stops[t.stops.length - 1]);
   routeTrip(t.stops);
@@ -125,5 +130,5 @@ document.getElementById('myTrips').addEventListener('click', function () { go('#
 document.getElementById('newTrip').addEventListener('click', function () { go('#/plan'); });
 window.addEventListener('hashchange', route);
 
-moveOldTrip();
+migrateTrips();
 route();

@@ -15,7 +15,12 @@
 
 <header class="topbar">
   <p class="logo"><span>Road</span> <span>Tripping Master</span></p>
-  <h1 class="trip-name" id="tripName">New trip</h1>
+  <h1 class="trip-name" id="tripTitle">
+    <button type="button" class="trip-btn" id="tripName" aria-haspopup="dialog" title="Trip settings">
+      <span id="tripNameText">New trip</span>
+      <svg class="icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>
+    </button>
+  </h1>
   <button type="button" class="btn-text" id="myTrips">My trips</button>
 </header>
 
@@ -27,7 +32,7 @@
       <div class="trip-grid" id="tripGrid"></div>
     </section>
 
-    <!-- The Plan page: trip form and route on the left, map on the right (on a phone, the Map button swaps them) -->
+    <!-- The Plan page: trip form and day cards on the left, map on the right (on a phone, the Map button swaps them) -->
     <section class="plan" id="plan" aria-label="Plan" hidden>
       <div class="daylist">
         <form class="trip-form" id="tripForm" novalidate>

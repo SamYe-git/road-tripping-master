@@ -142,10 +142,10 @@ export function addCard(stops, legs, i, onAdd, onCancel) {
     var next = stops.slice();
     if (!alongPane.hidden) {
       if (!picked) { placeErr.hidden = false; return; }
-      next.splice(i + 1, 0, Object.assign({}, picked, { type: placeChoice.type, minutes: null, leaveOn: null }));
+      next.splice(i + 1, 0, Object.assign({}, picked, { type: placeChoice.type, minutes: null, leave_at: null }));
     } else {
       if (!search.picked) { search.invalid('Pick a place from the list first.'); return; }
-      next.splice(i + 1, 0, Object.assign({}, search.picked, { type: choice.type, minutes: null, leaveOn: null }));
+      next.splice(i + 1, 0, Object.assign({}, search.picked, { type: choice.type, minutes: null, leave_at: null }));
     }
     onAdd(next);
   });

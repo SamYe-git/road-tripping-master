@@ -1,4 +1,4 @@
-// The Leaflet map: tiles, the route line, numbered pins, Search any place, click to add, and the phone's Map / List toggle.
+// The Leaflet map: tiles, the route line per day, numbered pins, Search any place, click to add, and the phone's Map / List toggle.
 // Leaflet's script is loaded here, from a pinned CDN with its integrity hash (its CSS is linked in index.html).
 
 import { el, icon, warnBox } from './ui.js';
@@ -33,8 +33,9 @@ var stateEl = null;        // the error box over the map
 var tiles = [];
 var fails = 0;
 var routeLayer = null, pinLayer = null, markers = [];
-var shape = null;          // the route as [lat, lon] points, or null
+var lines = [];            // per day: { color (1 to 7), coords: [lat, lon] points }
 var stops = [];            // the stops the pins show
+var pinColors = [];        // per stop: its day color, 1 to 7
 var selected = -1;         // the selected pin, -1 for none
 var auto = false;          // true while the map moves by itself (fit, pan to a pin)
 var userMoved = false;     // the user panned or zoomed since the last fit
@@ -162,27 +163,46 @@ function moveMap(fn) {
 function fit() {
   if (!map || !hasSize()) { needFit = true; return; }
   needFit = false;
-  var b = L.latLngBounds(shape || (stops.length ? stops.map(function (s) { return [s.lat, s.lon]; }) : US));
-  moveMap(function () {
-    map.fitBounds(b, { paddingTopLeft: PAD_TL, paddingBottomRight: PAD_BR, maxZoom: 14, animate: !still });
-  });
+  var all = [].concat.apply([], lines.map(function (l) { return l.coords; }));
+  if (!all.length) all = stops.length ? stops.map(function (s) { return [s.lat, s.lon]; }) : US;
+  fitTo(all);
   userMoved = false;
+}
+
+function fitTo(points) {
+  moveMap(function () {
+    map.fitBounds(L.latLngBounds(points), { paddingTopLeft: PAD_TL, paddingBottomRight: PAD_BR, maxZoom: 14, animate: !still });
+  });
 }
 
 // ---------- Route and pins (called by the planner) ----------
 
-// Draws the route's shape ([lon, lat] coordinates from OSRM, or null). fresh (a new trip) always fits it;
-// otherwise it refits only when the user hasn't panned or zoomed since the last fit.
-export function drawRoute(coords, fresh) {
-  shape = coords ? coords.map(function (c) { return [c[1], c[0]]; }) : null;
-  if (!map) return;
-  paintRoute();
+// Draws the route as one line per day: days is [{ color (1 to 7), coords: [lon, lat] points from OSRM }].
+// Doesn't move the map: fitRoute does.
+export function drawRoute(days) {
+  lines = days.map(function (d) {
+    return { color: d.color, coords: d.coords.map(function (c) { return [c[1], c[0]]; }) };
+  });
+  if (map) paintRoute();
+}
+
+// Fits the route after it changed. fresh (a new trip) always fits it; otherwise it refits only when
+// the user hasn't panned or zoomed since the last fit.
+export function fitRoute(fresh) {
   if (fresh || !userMoved) fit();
 }
 
-// Draws a pin per stop; sel is the selected stop, -1 for none
-export function drawPins(list, sel) {
+// Fits the map to day k's line (its card's header was clicked). Nothing when the map is hidden (phone).
+export function fitDay(k) {
+  if (!map || !hasSize() || !lines[k] || !lines[k].coords.length) return;
+  fitTo(lines[k].coords);
+  userMoved = true;          // a later route change keeps this view
+}
+
+// Draws a pin per stop in its day's color (colors[i], 1 to 7); sel is the selected stop, -1 for none
+export function drawPins(list, sel, colors) {
   stops = list;
+  pinColors = colors || [];
   selected = sel;
   if (map) paintPins();
 }
@@ -199,22 +219,27 @@ export function selectPin(i) {
 export function clearMap() {
   if (map) map.closePopup();
   drawPins([], -1);
-  drawRoute(null, true);
+  drawRoute([]);
+  fit();
 }
 
+// Every casing first, then the day lines, so no casing covers the day before it
 function paintRoute() {
   routeLayer.clearLayers();
-  if (!shape) return;
-  // Day color 1 for every leg until days arrive; a 2px snow casing on each side
-  L.polyline(shape, { className: 'route-casing', weight: 9, interactive: false }).addTo(routeLayer);
-  L.polyline(shape, { className: 'route-line', weight: 5, interactive: false }).addTo(routeLayer);
+  lines.forEach(function (l) {
+    // a 2px snow casing on each side of the 5px line
+    L.polyline(l.coords, { className: 'route-casing', weight: 9, interactive: false }).addTo(routeLayer);
+  });
+  lines.forEach(function (l) {
+    L.polyline(l.coords, { className: 'route-line dc' + l.color, weight: 5, interactive: false }).addTo(routeLayer);
+  });
 }
 
 function paintPins() {
   pinLayer.clearLayers();
   markers = stops.map(function (s, i) {
     var stay = i > 0 && i < stops.length - 1 && s.type === 'stay';
-    var pin = el('span', stay ? 'pin stay' : 'pin');
+    var pin = el('span', (stay ? 'pin stay' : 'pin') + ' dc' + (pinColors[i] || 1));
     if (stay) pin.appendChild(icon('bed', 16));
     else pin.textContent = String(i + 1);
     // A 44px tap target around the 28px circle

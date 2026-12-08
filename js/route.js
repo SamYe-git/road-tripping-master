@@ -1,5 +1,7 @@
 // OSRM: drive times, distances and road shapes, and the miles and duration labels
 
+import { splitShape } from './plan.js';
+
 var OSRM_URL = 'https://router.project-osrm.org/route/v1/driving/';
 var TABLE_URL = 'https://router.project-osrm.org/table/v1/driving/';
 
@@ -16,17 +18,18 @@ function coords(list) {
   return list.map(function (s) { return s.lon + ',' + s.lat; }).join(';');
 }
 
-// Legs, total and the road's shape ([lon, lat] coordinates) for the given stops. Throws on a failed request.
+// Legs (each with its piece of the road as [lon, lat] coordinates) and the total for the given stops.
+// Throws on a failed request.
 export async function getRoute(list) {
   var response = await fetch(OSRM_URL + coords(list) + '?overview=full&geometries=geojson');
   if (!response.ok) throw new Error('OSRM HTTP ' + response.status);
   var data = await response.json();
   if (data.code !== 'Ok') throw new Error('OSRM code ' + data.code);
   var r = data.routes[0];
+  var shapes = splitShape(r.geometry.coordinates, data.waypoints.map(function (w) { return w.location; }));
   return {
-    legs: r.legs.map(function (l) { return { distance: l.distance, duration: l.duration }; }),
-    total: { distance: r.distance, duration: r.duration },
-    shape: r.geometry.coordinates
+    legs: r.legs.map(function (l, i) { return { distance: l.distance, duration: l.duration, shape: shapes[i] }; }),
+    total: { distance: r.distance, duration: r.duration }
   };
 }
 

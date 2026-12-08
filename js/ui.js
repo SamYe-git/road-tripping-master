@@ -1,4 +1,4 @@
-// Small shared UI helpers: elements, icons, states, toasts, pills
+// Small shared UI helpers: elements, icons, states, toasts, pills, modals
 
 export function el(tag, cls, text) {
   var n = document.createElement(tag);
@@ -14,7 +14,8 @@ var ICONS = {
   map: ['M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z', 'M9 4v14', 'M15 6v14'],
   search: ['M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z', 'M20 20l-4-4'],
   close: ['M6 6l12 12', 'M18 6 6 18'],
-  calendar: ['M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z', 'M3 10h18', 'M8 3v4', 'M16 3v4']
+  calendar: ['M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z', 'M3 10h18', 'M8 3v4', 'M16 3v4'],
+  grip: ['M8 5.5a1 1 0 1 0 2 0a1 1 0 1 0-2 0', 'M14 5.5a1 1 0 1 0 2 0a1 1 0 1 0-2 0', 'M8 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0', 'M14 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0', 'M8 18.5a1 1 0 1 0 2 0a1 1 0 1 0-2 0', 'M14 18.5a1 1 0 1 0 2 0a1 1 0 1 0-2 0']
 };
 
 export function icon(name, size) {
@@ -93,4 +94,35 @@ export function dateField(input) {
   wrap.appendChild(input);
   wrap.appendChild(icon('calendar'));
   return wrap;
+}
+
+// A modal panel (Trip settings): a native <dialog>, so Esc closes it and the page behind is inert.
+// A click on the backdrop closes it too; focus returns to opener. Returns the dialog (call .close()).
+export function modal(title, body, opener) {
+  var d = el('dialog', 'modal');
+  var inner = el('div', 'modal-inner');
+  var h = el('h2', 'modal-title', title);
+  h.id = 'modalTitle';
+  d.setAttribute('aria-labelledby', h.id);
+  inner.appendChild(h);
+  inner.appendChild(body);
+  d.appendChild(inner);
+  d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
+  d.addEventListener('close', function () {
+    d.remove();
+    opener.focus();
+  });
+  document.body.appendChild(d);
+  d.showModal();
+  return d;
+}
+
+// Says text to screen readers (a move by keyboard or drag)
+var sayEl = el('p', 'sr-only');
+sayEl.setAttribute('aria-live', 'polite');
+document.body.appendChild(sayEl);
+
+export function announce(text) {
+  sayEl.textContent = '';
+  requestAnimationFrame(function () { sayEl.textContent = text; });
 }
