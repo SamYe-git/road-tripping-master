@@ -71,14 +71,14 @@ Layout (desktop): top bar, day cards on the left, map in the center, copilot dra
 - **Top bar:** small logo + glovebox icon, trip name (click to rename), members' initials, **Invite**, **Share view link**, **Driving log**, **Today**.
 - **Trip settings** (in a small panel from the trip name): start date and time, daily driving limit (1 to 14 h, default 8), drivers' names.
 - **Day cards** (kept from MP3's stop/leg logic, now grouped by day):
-  - A day ends at a **Stay** stop (overnight). The Stay's **Leave on** starts the next day. Quick stops (gas, food, sights) have a time here.
+  - A day ends at a **Stay** stop (overnight). The Stay's **Leave on** starts the next day. Other stops (gas, food, sights), labeled **Stop**, have a time here.
   - Each day: date, "{from} → {overnight town}", a bar of hours driven vs the daily limit (red over the limit: "9 h 40 m, over your 8 h limit"), its stops with per-leg drive time and miles from OSRM, and arrival times.
   - Drag a stop to reorder it (within or across days). × removes it.
   - Each leg keeps MP3's **+** (add a stop in this gap) and its Google Maps link.
   - **Warnings** on the day they belong to, visible to every member: over the daily limit; arriving after 10 PM; a place the copilot named that couldn't be found. Each has **Ask copilot to fix**, which opens my copilot drawer with that request filled in.
 - **Map** (Leaflet):
   - Route line colored by day, numbered stop pins, a bed icon on overnight stops.
-  - A floating **Search any place** box (Photon, with the Geoapify fallback below): addresses, restaurants, parks, trailheads, not just towns. Suggestions after 3 letters, about 300 ms after typing stops, up to 5, each with name and "city, state". Picking one adds it as a stop in the best gap of the route (the one that adds the least drive time), as a Quick stop.
+  - A floating **Search any place** box (Photon, with the Geoapify fallback below): addresses, restaurants, parks, trailheads, not just towns. Suggestions after 3 letters, about 300 ms after typing stops, up to 5, each with name and "city, state". Picking one adds it as a stop in the best gap of the route (the one that adds the least drive time), as a Stop.
   - Click the map to add a stop there, named by reverse lookup (Photon, or the fallback).
   - **Use my location**: takes one reading of the browser's location when I click it and sends it, rounded to 4 decimals, only to reverse lookup: Photon `/reverse`, or Geoapify reverse through `api/geocode.js` when Photon fails. The place returned becomes the trip's start, with the coordinates found for that place (not the device's), its name (street address first) and its label. The device's coordinates are then discarded.
   - Search ranking never uses the device's location. Results are ranked near the other picked stop (Start or Destination), or the middle of the leg in the add-stop card; with no stop picked yet, they aren't ranked by place.

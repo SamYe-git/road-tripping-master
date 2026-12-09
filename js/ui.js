@@ -74,7 +74,7 @@ export function typePills(obj, onChange) {
   var group = el('div', 'chips');
   group.setAttribute('role', 'group');
   group.setAttribute('aria-label', 'Stop type');
-  [['stay', 'Stay'], ['quick', 'Quick stop']].forEach(function (t) {
+  [['stay', 'Stay'], ['quick', 'Stop']].forEach(function (t) {
     var c = el('button', 'chip', t[1]);
     c.type = 'button';
     c.dataset.type = t[0];

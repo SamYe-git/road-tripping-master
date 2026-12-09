@@ -64,7 +64,7 @@ Loaded from Google Fonts (pinned families, `display=swap`).
 |---|---|
 | `--space` | `8px` (use multiples: 4, 8, 12, 16, 24, 32, 48) |
 | `--radius` | `10px` cards and drawer; `8px` inputs and buttons; `999px` pills and avatars |
-| `--pill-h` | `36px` (height of chips and pills: Stay / Quick stop, categories, "45 min") |
+| `--pill-h` | `36px` (height of chips and pills: Stay / Stop, categories, "45 min") |
 | `--pill-h-phone` | `44px` (the same pills on phones, ≤640px, for the tap target) |
 | `--shadow-1` | `0 1px 2px rgba(36,34,31,.08), 0 2px 6px rgba(36,34,31,.06)` (cards) |
 | `--shadow-2` | `0 8px 24px rgba(36,34,31,.16)` (drawer, floating search, popovers) |
@@ -124,7 +124,7 @@ Focus everywhere: `3px solid var(--focus)`, offset `2px`. With `prefers-reduced-
 - Header row: day badge (pill in the day's color, `DAY 2` in `--t-label` white), the date in `--ink-soft` 14px.
 - Title: "Little Rock → Memphis" in `--font-ui` 18px 600.
 - **Hours bar:** 8px tall, `--radius` 999px, track `--paper-sunk`, fill `--meadow`; a tick at the daily limit. Over the limit the fill turns `--warn` and runs past the tick, and the label reads "9 h 40 m · over your 8 h limit" in `--warn`. Under: "7 h 40 m of 8 h" in `--font-data` 13px.
-- **Stop rows:** a 24px numbered circle (day color outline, number in `--font-data`), the name, "city, ST" in `--ink-soft`, arrival time right-aligned in `--font-data`. Stay stops show a bed icon instead of the number. Quick stops show their time here as a small pill ("45 min"). A stop's leave time ("Leave 7:00 PM") sits under its name.
+- **Stop rows:** a 24px numbered circle (day color outline, number in `--font-data`), the name, "city, ST" in `--ink-soft`, arrival time right-aligned in `--font-data`. Stay stops show a bed icon instead of the number. Stops (not Stays) show their time here as a small pill ("45 min"). A stop's leave time ("Leave 7:00 PM") sits under its name.
 - **Leg connector** between rows: a 2px dashed `--asphalt` vertical line with "1 h 25 m · 68 mi" in `--font-data` 13px `--ink-soft`, a round **+** button (24px, `--line` border; hover `--focus`), and a small Maps link icon.
 - **Warning** inside the card: `--warn-bg`, left border 3px `--warn`, text 14px, and an **Ask copilot to fix** text button.
 - Drag to reorder: a grip icon appears on row hover; the dragged row lifts with `--shadow-2`, the gap opens with `--slow`.
@@ -141,7 +141,7 @@ Focus everywhere: `3px solid var(--focus)`, offset `2px`. With `prefers-reduced-
   - Stays (overnight): 38px circle filled with the day color, bed icon in `--snow`, so overnights stand out.
   - Start and destination: 34px circle filled with `--ink`, no day-color border: "A" (`--font-data` 14px 700 `--snow`) for the start, a flag icon in `--snow` for the destination, so both ends of the trip are obvious. Only the pins change: the day list keeps its numbers, and the other pins keep theirs (2, 3 …), so a pin and its row always match.
   - Selected: scales to 1.15 and adds `--shadow-2` after `--shadow-pin`. Keyboard focus: the 3px `--focus` outline, 2px outside the pin.
-- Pin labels: at zoom 7 and closer, each Stay shows its town (the city from "city, ST", or its name if it has none) in a small permanent label to the right of the pin: `--font-ui` 12px 600 `--ink`, `--paper-raised` background, `--radius-sm`, `--shadow-1`, padding 2px 8px. Below zoom 7 the labels are hidden. Quick stops (and the start and destination) show their name in the same style only on hover or keyboard focus (Leaflet tooltip).
+- Pin labels: at zoom 7 and closer, each Stay shows its town (the city from "city, ST", or its name if it has none) in a small permanent label to the right of the pin: `--font-ui` 12px 600 `--ink`, `--paper-raised` background, `--radius-sm`, `--shadow-1`, padding 2px 8px. Below zoom 7 the labels are hidden. Other stops (and the start and destination) show their name in the same style only on hover or keyboard focus (Leaflet tooltip).
 - On Today, my location is a 14px `--sky` dot with a soft pulse (no pulse with reduced motion).
 - Optional: the SUV side picture (`assets/suv-side.png`, 48px wide) marks the current day's position on Today's full-screen map.
 - **Search box:** floating at the top center of the map, 480px wide (full width minus 16px on phone), `--paper-raised`, `--shadow-2`, `--radius` 10px, 48px tall, search icon left. Suggestions drop below in the same card style: name in 15px 600, "Austin, TX" under it in 13px `--ink-soft`, hover `--paper-sunk`, up to 5.

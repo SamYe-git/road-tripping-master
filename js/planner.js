@@ -275,7 +275,7 @@ function stopRow(s, i, list, day, movable) {
   if (middle) {
     // Switching type redraws the days (no OSRM call) and keeps focus on the pill
     controls.appendChild(typePills(s, function () {
-      saveStop(trip, s, { type: s.type }, 'made ' + s.name + (s.type === 'stay' ? ' a Stay' : ' a Quick stop'));
+      saveStop(trip, s, { type: s.type }, 'made ' + s.name + (s.type === 'stay' ? ' a Stay' : ' a Stop'));
       render();
       var b = routeEl.querySelectorAll('.stop')[i].querySelector('.chip[data-type="' + s.type + '"]');
       if (b) b.focus();
