@@ -42,6 +42,7 @@ js/planner.js         the trip in memory, routing it, stop rows and legs, times,
 js/settings.js        Trip settings panel (name, start, daily limit, drivers)
 js/addstop.js         the add-stop card in a leg's gap: Search a place / Find along the road
 js/map.js             Leaflet map, pins, route lines
+js/mapsearch.js       the map's floating Search any place box
 js/copilot.js         drawer UI, calls /api/copilot, drafts, Adopt
 js/today.js           Today page + geolocation
 js/log.js             Driving log page
