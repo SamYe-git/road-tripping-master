@@ -134,17 +134,26 @@ input[type="datetime-local"]::-webkit-date-and-time-value { text-align: left; }
 .map-area .leaflet-control-attribution { padding: 2px var(--space); font-size: var(--t-label); color: var(--ink-soft); background: var(--paper-raised); }
 .map-area .leaflet-control-attribution a { color: var(--ink); }
 
-/* Route: day color with a snow casing */
-.route-casing { stroke: var(--snow); }
+/* Calmer base tiles (watercolor or OSM); the labels, route and pins stay full strength */
+.map-area .leaflet-base-pane { z-index: 150; opacity: .8; filter: saturate(.75); }
+
+/* Route: day color on a dark casing */
+.route-casing { stroke: var(--ink); stroke-opacity: .7; }
 .route-line { stroke: var(--dc); }
 
-/* Pins: a 28px circle in a 44px tap target; a Stay is the bed icon on the day color */
+/* Pins in a 44px tap target: a 34px numbered circle; a Stay is a 38px bed on the day color; start and destination are ink */
 .pin-box { display: grid; place-items: center; }
 .pin-box:focus-visible { outline: none; }
 .pin-box:focus-visible .pin { outline: 3px solid var(--focus); outline-offset: 2px; }
-.pin { display: grid; place-items: center; width: 28px; height: 28px; font-family: var(--font-data); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1; color: var(--ink); background: var(--paper-raised); border: 2px solid var(--dc); border-radius: var(--radius-pill); cursor: pointer; transition: transform var(--fast) var(--ease), box-shadow var(--fast) var(--ease); }
-.pin.stay { color: var(--snow); background: var(--dc); }
-.pin.selected { transform: scale(1.15); box-shadow: var(--shadow-2); }
+.pin { display: grid; place-items: center; width: 34px; height: 34px; font-family: var(--font-data); font-size: var(--t-small); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; color: var(--ink); background: var(--snow); border: 3px solid var(--dc); border-radius: var(--radius-pill); box-shadow: var(--shadow-pin); cursor: pointer; transition: transform var(--fast) var(--ease), box-shadow var(--fast) var(--ease); }
+.pin.stay { width: 38px; height: 38px; color: var(--snow); background: var(--dc); }
+.pin.end { color: var(--snow); background: var(--ink); border-color: var(--ink); }
+.pin.selected { transform: scale(1.15); box-shadow: var(--shadow-pin), var(--shadow-2); }
+
+/* Pin labels: a Stay's town (hidden when zoomed out), other pins' names on hover or focus */
+.map-area .pin-label { padding: 2px var(--space); font-family: var(--font-ui); font-size: var(--t-label); font-weight: 600; color: var(--ink); background: var(--paper-raised); border: 0; border-radius: var(--radius-sm); box-shadow: var(--shadow-1); }
+.map-area .pin-label::before { display: none; }
+.map-area .far .stay-label { display: none; }
 
 /* Search any place: floating card, top center */
 .map-search { position: absolute; top: var(--space); left: 50%; z-index: 1; display: flex; flex-direction: column; gap: calc(var(--space) / 2); width: min(480px, calc(100% - var(--space) * 2)); transform: translateX(-50%); }

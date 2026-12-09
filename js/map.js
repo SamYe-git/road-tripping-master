@@ -1,8 +1,10 @@
-// The Leaflet map: tiles, the route line per day, numbered pins, Search any place, click to add, and the phone's Map / List toggle.
+// The Leaflet map: tiles, the route line per day, numbered pins, click to add, and the phone's Map / List toggle
+// (Search any place is in mapsearch.js).
 // Leaflet's script is loaded here, from a pinned CDN with its integrity hash (its CSS is linked in index.html).
 
 import { el, icon, warnBox } from './ui.js';
-import { placeSearch, placeAtPoint } from './search.js';
+import { placeAtPoint } from './search.js';
+import { searchBox, DRIVE_ERR } from './mapsearch.js';
 
 var LEAFLET_JS = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
 var LEAFLET_SRI = 'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=';
@@ -16,10 +18,10 @@ var STADIA_ATTR = '&copy; <a href="https://stadiamaps.com/" target="_blank" rel=
   '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
 var OSM_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 var OSM_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors';
+var LABEL_ZOOM = 7;        // Stays show their town from this zoom in
 var TILE_FAILS = 4;        // this many tile errors with no tile loading in between: move on to the next tiles
 
 var LOAD_ERR = 'Couldn’t load the map. Check your connection.';
-var DRIVE_ERR = 'Couldn’t get drive times. Check your connection.';
 
 var US = [[24.4, -124.8], [49.4, -66.9]];  // the lower 48: the empty map
 var PAD_TL = [24, 72];     // fit padding [x, y]: room for the search box on top
@@ -54,7 +56,7 @@ export function setupMap(o) {
   stateEl = el('div', 'map-state');
   stateEl.hidden = true;
   area.appendChild(holder);
-  area.appendChild(searchBox());
+  area.appendChild(searchBox(o.near, o.add));
   area.appendChild(stateEl);
   phoneToggle();
   start(holder);
@@ -102,7 +104,10 @@ function createMap(holder) {
   map.on('movestart zoomstart', function () { if (!auto) userMoved = true; });
   map.on('moveend', function () { auto = false; });
   moveMap(function () { map.setView([39.5, -98.35], 4, { animate: false }); });
+  showLabels();
   L.control.zoom({ position: 'topleft' }).addTo(map);
+  map.createPane('base');  // the base tiles, toned down in CSS; the labels layer stays in the tile pane above
+  map.on('zoomend', showLabels);
   routeLayer = L.layerGroup().addTo(map);
   pinLayer = L.layerGroup().addTo(map);
 
@@ -127,10 +132,10 @@ function useTiles(kind) {
   tiles.forEach(function (t) { map.removeLayer(t); });
   fails = 0;
   tiles = kind === 'watercolor' ? [
-    L.tileLayer(STADIA_URL + 'stamen_watercolor/{z}/{x}/{y}.jpg', { maxNativeZoom: 16, maxZoom: 18, attribution: STADIA_ATTR }),
+    L.tileLayer(STADIA_URL + 'stamen_watercolor/{z}/{x}/{y}.jpg', { pane: 'base', maxNativeZoom: 16, maxZoom: 18, attribution: STADIA_ATTR }),
     L.tileLayer(STADIA_URL + 'stamen_toner_labels/{z}/{x}/{y}.png', { maxZoom: 18, opacity: 0.6 })
   ] : [
-    L.tileLayer(OSM_URL, { maxZoom: 18, attribution: OSM_ATTR })
+    L.tileLayer(OSM_URL, { pane: 'base', maxZoom: 18, attribution: OSM_ATTR })
   ];
   var base = tiles[0];
   base.on('tileload', function () { fails = 0; });
@@ -227,28 +232,33 @@ export function clearMap() {
 function paintRoute() {
   routeLayer.clearLayers();
   lines.forEach(function (l) {
-    // a 2px snow casing on each side of the 5px line
-    L.polyline(l.coords, { className: 'route-casing', weight: 9, interactive: false }).addTo(routeLayer);
+    // a dark 2.5px edge on each side of the 6px line
+    L.polyline(l.coords, { className: 'route-casing', weight: 11, interactive: false }).addTo(routeLayer);
   });
   lines.forEach(function (l) {
-    L.polyline(l.coords, { className: 'route-line dc' + l.color, weight: 5, interactive: false }).addTo(routeLayer);
+    L.polyline(l.coords, { className: 'route-line dc' + l.color, weight: 6, interactive: false }).addTo(routeLayer);
   });
 }
 
 function paintPins() {
   pinLayer.clearLayers();
   markers = stops.map(function (s, i) {
-    var stay = i > 0 && i < stops.length - 1 && s.type === 'stay';
-    var pin = el('span', (stay ? 'pin stay' : 'pin') + ' dc' + (pinColors[i] || 1));
-    if (stay) pin.appendChild(icon('bed', 16));
-    else pin.textContent = String(i + 1);
-    // A 44px tap target around the 28px circle
+    var first = i === 0, last = i > 0 && i === stops.length - 1;
+    var stay = !first && !last && s.type === 'stay';
+    var pin = el('span', 'pin dc' + (pinColors[i] || 1) + (stay ? ' stay' : first || last ? ' end' : ''));
+    if (stay) pin.appendChild(icon('bed', 18));
+    else if (last) pin.appendChild(icon('flag', 16));
+    else pin.textContent = first ? 'A' : String(i + 1);
+    // A 44px tap target around the pin
     var m = L.marker([s.lat, s.lon], {
       icon: L.divIcon({ html: pin, className: 'pin-box', iconSize: [44, 44] }),
-      title: s.name,
       riseOnHover: true
     }).addTo(pinLayer);
-    m.getElement().setAttribute('aria-label', 'Stop ' + (i + 1) + ': ' + s.name + (stay ? ', overnight stay' : ''));
+    // Stays: the town, always shown from LABEL_ZOOM in; other pins: the name on hover or focus
+    m.bindTooltip(stay ? townOf(s) : s.name,
+      { permanent: stay, direction: 'right', offset: [stay ? 22 : 20, 0], className: 'pin-label' + (stay ? ' stay-label' : '') });
+    m.getElement().setAttribute('aria-label', 'Stop ' + (i + 1) + ': ' + s.name +
+      (first ? ', start' : last ? ', destination' : stay ? ', overnight stay' : ''));
     m.on('click', function () { pickPin(i); });
     m.on('keydown', function (e) {
       var k = e.originalEvent.key;
@@ -259,6 +269,17 @@ function paintPins() {
     return m;
   });
   markSelected();
+}
+
+// The town of a stop from its "city, ST" (or "street, city, ST") line, else its name
+function townOf(s) {
+  var parts = (s.label || '').split(', ');
+  return parts.length > 1 ? parts[parts.length - 2] : s.name;
+}
+
+// Stay labels show only from LABEL_ZOOM in
+function showLabels() {
+  map.getContainer().classList.toggle('far', map.getZoom() < LABEL_ZOOM);
 }
 
 function pickPin(i) {
@@ -272,43 +293,6 @@ function markSelected() {
     m.getElement().querySelector('.pin').classList.toggle('selected', k === selected);
     m.setZIndexOffset(k === selected ? 1000 : 0);
   });
-}
-
-// ---------- Search any place ----------
-
-function searchBox() {
-  var box = el('div', 'map-search');
-  var wrap = el('div', 'input-wrap search-wrap');
-  wrap.appendChild(icon('search'));
-  var input = el('input');
-  input.id = 'mapq';
-  input.autocomplete = 'off';
-  input.placeholder = 'Search any place…';
-  input.setAttribute('aria-label', 'Search any place');
-  wrap.appendChild(input);
-  var list = el('div', 'results');
-  list.setAttribute('aria-live', 'polite');
-  var err = el('p', 'err');
-  err.hidden = true;
-  var status = el('div', 'status');
-  status.setAttribute('aria-live', 'polite');
-  box.appendChild(wrap);
-  box.appendChild(list);
-  box.appendChild(err);
-  box.appendChild(status);
-
-  async function add(place) {
-    status.replaceChildren();
-    try {
-      await opts.add(place);
-      search.set(null);
-    } catch (e) {
-      status.replaceChildren(warnBox(DRIVE_ERR, function () { add(place); }));
-    }
-  }
-  var search = placeSearch(input, list, err, opts.near, add);
-  input.addEventListener('input', function () { status.replaceChildren(); });
-  return box;
 }
 
 // ---------- Click to add ----------
