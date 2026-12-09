@@ -9,6 +9,7 @@ import { dayColor, dayCard, fillDay, summary, legLine, minutesField, leaveOnFiel
 import { saveStops, saveStop, saveTrip } from './save.js';
 import { currentUser } from './supabase.js';
 import { drawRoute, fitRoute, fitDay, drawPins, selectPin, clearMap } from './map.js';
+import { draftList } from './draftview.js';
 
 // The whole trip lives here, shaped like the Supabase tables (trips, stops). Change it, then call render().
 // Every change is saved through save.js as it happens.
@@ -40,6 +41,7 @@ var rows = [];                // per stop on the page: { arrive, earliest, leave
 var cards = [];               // per day on the page: { card, body, date, meter }
 var routeSeq = 0;             // counts route requests, so only the newest one lands
 var selected = -1;            // the selected stop (its row highlighted, its pin raised), -1 for none
+var draft = null;             // the copilot's open draft: its days show in the list instead of the trip's
 var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Routes the given stops. They show in their day cards at once, with loading lines; the map keeps the last
@@ -56,16 +58,7 @@ export async function routeTrip(next) {
   try {
     var r = await getRoute(next);
     if (seq !== routeSeq) return false; // another route was asked for, or a trip opened, meanwhile
-    var fresh = trip.stops.length < 2; // a trip just opened or started: the map fits it whatever the view
-    var prev = trip.stops;
-    trip.stops = next;
-    saveStops(trip, prev, next);
-    nameAddress();
-    trip.legs = r.legs;
-    trip.total = r.total;
-    loading = null;
-    render();
-    fitRoute(fresh);
+    applyRoute(next, r);
     return true;
   } catch (e) {
     if (seq !== routeSeq) return false;
@@ -76,6 +69,38 @@ export async function routeTrip(next) {
   } finally {
     if (seq === routeSeq) planBtn.disabled = false;
   }
+}
+
+// The route r ({ legs, total }) landed for stops next: they become the trip and are saved.
+// text: one activity row for the whole change, instead of one per stop.
+function applyRoute(next, r, text) {
+  var fresh = trip.stops.length < 2; // a trip just opened or started: the map fits it whatever the view
+  var prev = trip.stops;
+  trip.stops = next;
+  saveStops(trip, prev, next, text);
+  nameAddress();
+  trip.legs = r.legs;
+  trip.total = r.total;
+  loading = null;
+  failed = null;
+  render();
+  fitRoute(fresh);
+}
+
+// Adopts the copilot's draft: its stops and their route become the trip, saved stop by stop with one
+// activity row (text). Any route still loading is dropped.
+export function adoptStops(next, r, text) {
+  routeSeq++;
+  planBtn.disabled = false;
+  draft = null;
+  applyRoute(next, r, text);
+}
+
+// Shows the copilot's draft (draftview.js) in the day list instead of the trip, or the trip again with null
+export function showDraft(d) {
+  draft = d;
+  selected = -1;
+  render();
 }
 
 // Clears the trip for a new one. The trip that was there stays saved.
@@ -89,6 +114,7 @@ export function clearTrip() {
   loading = null;
   failed = null;
   selected = -1;
+  draft = null;
   render();
   clearMap();
 }
@@ -126,6 +152,7 @@ export async function addInBestGap(place, base) {
 // Highlights stop i's row and scrolls it into view (its pin was clicked).
 // fromList: the row was clicked, so its pin is selected and the map pans to it instead.
 export function selectStop(i, fromList) {
+  if (draft) return;
   selected = i;
   var list = routeEl.querySelectorAll('.stop');
   list.forEach(function (r, k) { r.classList.toggle('selected', k === i); });
@@ -345,6 +372,11 @@ function render() {
   if (failed) routeEl.appendChild(warnBox(DRIVE_ERR, function () { routeTrip(failed); }));
   nameTrip();
   saveBtn.hidden = !!currentUser() || list.length < 2;
+  if (draft) {
+    routeEl.appendChild(draftList(draft, trip.daily_limit_min));
+    routeLink.hidden = true;
+    return;
+  }
   if (list.length < 2) {
     routeLink.hidden = true;
     return;

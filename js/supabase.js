@@ -59,8 +59,22 @@ export function currentUser() {
 }
 
 // The name used in the activity line: the email's first word, capitalized ("sam.ye@…" → "Sam")
-export function userName() {
-  var local = current && current.email ? current.email.split('@')[0] : '';
+export function nameOf(email) {
+  var local = email ? String(email).split('@')[0] : '';
   var word = local.split(/[^a-zA-Z]+/).filter(Boolean)[0] || local || 'Someone';
   return word.charAt(0).toUpperCase() + word.slice(1);
+}
+
+export function userName() {
+  return nameOf(current && current.email);
+}
+
+// The signed-in session's access token (for api/copilot.js), or null
+export async function accessToken() {
+  try {
+    var r = await supabase.auth.getSession();
+    return r.data.session ? r.data.session.access_token : null;
+  } catch (e) {
+    return null;
+  }
 }

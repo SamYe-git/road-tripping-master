@@ -34,8 +34,9 @@ var opts = null;           // { near, add, select } from setupMap
 var stateEl = null;        // the error box over the map
 var tiles = [];
 var fails = 0;
-var routeLayer = null, pinLayer = null, markers = [];
+var routeLayer = null, draftLayer = null, pinLayer = null, markers = [];
 var lines = [];            // per day: { color (1 to 7), coords: [lat, lon] points }
+var draftLine = null;      // the copilot draft's route as [lat, lon] points, or null
 var stops = [];            // the stops the pins show
 var pinColors = [];        // per stop: its day color, 1 to 7
 var selected = -1;         // the selected pin, -1 for none
@@ -109,6 +110,7 @@ function createMap(holder) {
   map.createPane('base');  // the base tiles, toned down in CSS; the labels layer stays in the tile pane above
   map.on('zoomend', showLabels);
   routeLayer = L.layerGroup().addTo(map);
+  draftLayer = L.layerGroup().addTo(map);
   pinLayer = L.layerGroup().addTo(map);
 
   map.on('preclick', function () { popWasOpen = !!popup && map.hasLayer(popup); });
@@ -124,6 +126,7 @@ function createMap(holder) {
   useTiles('watercolor');
   new ResizeObserver(resized).observe(holder);
   paintRoute();
+  paintDraft();
   paintPins();
   fit();
 }
@@ -191,6 +194,20 @@ export function drawRoute(days) {
   if (map) paintRoute();
 }
 
+// Draws the copilot draft's route (coords: [lon, lat] points from OSRM) as a dashed line over the current
+// route, which dims, and fits the map to it. null removes it.
+export function drawDraft(coords) {
+  draftLine = coords ? coords.map(function (c) { return [c[1], c[0]]; }) : null;
+  if (!map) return;
+  paintDraft();
+  if (draftLine && draftLine.length && hasSize()) {
+    fitTo(draftLine);
+    userMoved = false;
+  } else if (!draftLine) {
+    fitRoute(false);
+  }
+}
+
 // Fits the route after it changed. fresh (a new trip) always fits it; otherwise it refits only when
 // the user hasn't panned or zoomed since the last fit.
 export function fitRoute(fresh) {
@@ -202,6 +219,13 @@ export function fitDay(k) {
   if (!map || !hasSize() || !lines[k] || !lines[k].coords.length) return;
   fitTo(lines[k].coords);
   userMoved = true;          // a later route change keeps this view
+}
+
+// Fits the map to a line of [lon, lat] points (a draft day's header was clicked)
+export function fitLine(coords) {
+  if (!map || !hasSize() || !coords.length) return;
+  fitTo(coords.map(function (c) { return [c[1], c[0]]; }));
+  userMoved = true;
 }
 
 // Draws a pin per stop in its day's color (colors[i], 1 to 7); sel is the selected stop, -1 for none
@@ -223,6 +247,8 @@ export function selectPin(i) {
 // Empties the map for a new trip
 export function clearMap() {
   if (map) map.closePopup();
+  draftLine = null;
+  if (map) paintDraft();
   drawPins([], -1);
   drawRoute([]);
   fit();
@@ -238,6 +264,12 @@ function paintRoute() {
   lines.forEach(function (l) {
     L.polyline(l.coords, { className: 'route-line dc' + l.color, weight: 6, interactive: false }).addTo(routeLayer);
   });
+}
+
+function paintDraft() {
+  draftLayer.clearLayers();
+  map.getContainer().classList.toggle('drafting', !!draftLine);
+  if (draftLine) L.polyline(draftLine, { className: 'draft-line', weight: 4, dashArray: '10 8', interactive: false }).addTo(draftLayer);
 }
 
 function paintPins() {

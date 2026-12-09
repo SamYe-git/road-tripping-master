@@ -115,11 +115,41 @@
           <button type="button" class="btn-primary" id="saveTrip" hidden>Save</button>
           <button type="button" class="btn-secondary" id="newTrip">Start a new trip</button>
         </div>
+        <!-- While a copilot draft is open: "Copilot draft · 2 days changed · Adopt / Discard" -->
+        <div class="draft-bar" id="draftBar" role="region" aria-label="Copilot draft" hidden></div>
       </div>
       <!-- Filled by js/map.js: the map, Search any place, the error state -->
       <div class="map-area" id="mapArea" role="region" aria-label="Map"></div>
       <!-- Phone only: switches between the day list and the full-screen map -->
       <button type="button" class="btn-secondary map-toggle" id="mapToggle" aria-controls="mapArea">Map</button>
+
+      <!-- The copilot: floating button and drawer (js/copilot.js); full-screen sheet on a phone -->
+      <button type="button" class="btn-primary copilot-fab" id="copilotBtn" aria-expanded="false" aria-controls="copilot">Copilot ✦</button>
+      <aside class="drawer" id="copilot" aria-labelledby="copilotTitle" aria-hidden="true">
+        <div class="drawer-head">
+          <div class="drawer-titles">
+            <h2 class="drawer-title" id="copilotTitle">Copilot</h2>
+            <p class="label lock-note">
+              <svg class="icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 11h12v9H6z"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>
+              Private to you
+            </p>
+          </div>
+          <button type="button" class="btn-text" id="clearChat">Clear chat</button>
+          <button type="button" class="icon-btn" id="closeCopilot" aria-label="Close the copilot">
+            <svg class="icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></svg>
+          </button>
+        </div>
+        <div class="chat" id="chat" aria-live="polite"></div>
+        <form class="ask" id="askForm" novalidate>
+          <label class="sr-only" for="askInput">Message the copilot</label>
+          <textarea id="askInput" rows="1" aria-describedby="askErr askCount"></textarea>
+          <div class="ask-row">
+            <p class="err" id="askErr" role="alert" hidden></p>
+            <p class="soft count" id="askCount" hidden></p>
+            <button type="submit" class="btn-primary" id="askSend">Send</button>
+          </div>
+        </form>
+      </aside>
     </section>
 </main>
 

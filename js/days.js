@@ -6,7 +6,6 @@ import { clock, dayDate, hm, stayErrText, legUrl } from './plan.js';
 import { miles, duration } from './route.js';
 
 var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-var COPILOT_SOON = 'The copilot arrives in step 6';
 var LIFT_PX = 4;           // a drag starts once the pointer moves this far
 var EDGE_PX = 48;          // dragging this close to the list's top or bottom scrolls it
 var SCROLL_PX = 12;        // per frame
@@ -16,12 +15,20 @@ export function dayColor(index) {
   return index % 7 + 1;
 }
 
+var askFix = null;          // (text, button) => opens the copilot with the request filled in
+
+// Sets what Ask copilot to fix does (copilot.js)
+export function onAskFix(fn) {
+  askFix = fn;
+}
+
 // ---------- Day card ----------
 
 // The card for one day: its rows go in .body; fillDay() writes the date, hours bar and warnings.
-// onShow runs when the header is clicked (fits the map to the day).
-export function dayCard(day, onShow) {
-  var card = el('section', 'day-card dc' + dayColor(day.index));
+// onShow runs when the header is clicked (fits the map to the day). draft: a day the copilot's draft changes
+// (sky outline and a Draft pill).
+export function dayCard(day, onShow, draft) {
+  var card = el('section', 'day-card dc' + dayColor(day.index) + (draft ? ' draft' : ''));
   var h = el('h2', 'day-h');
   var head = el('button', 'day-head');
   head.type = 'button';
@@ -30,6 +37,7 @@ export function dayCard(day, onShow) {
   top.appendChild(el('span', 'badge', 'Day ' + (day.index + 1)));
   var date = el('span', 'day-date');
   top.appendChild(date);
+  if (draft) top.appendChild(el('span', 'pill-draft', 'Draft'));
   head.appendChild(top);
   head.appendChild(el('span', 'day-title', day.from + ' → ' + day.to));
   head.addEventListener('click', onShow);
@@ -59,9 +67,18 @@ export function fillDay(c, day, limit, scale) {
     if (w.kind === 'over_limit') over = w;
     if (w.kind === 'late') late = w;
   });
-  if (over) c.meter.appendChild(warning(hm(over.minutes) + ' · over your ' + hm(over.limit) + ' limit', 'over'));
-  else c.meter.appendChild(el('p', 'hours-label', hm(day.driveMinutes) + ' of ' + hm(limit)));
-  if (late) c.meter.appendChild(warning('Arrives at ' + clock(new Date(late.at), new Date(day.date)) + '. Consider stopping earlier.'));
+  var n = 'Day ' + (day.index + 1);
+  if (over) {
+    c.meter.appendChild(warning(hm(over.minutes) + ' · over your ' + hm(over.limit) + ' limit', 'over',
+      n + ' is over my ' + hm(over.limit) + ' limit. Fix it.'));
+  } else {
+    c.meter.appendChild(el('p', 'hours-label', hm(day.driveMinutes) + ' of ' + hm(limit)));
+  }
+  if (late) {
+    var at = clock(new Date(late.at), new Date(day.date));
+    c.meter.appendChild(warning('Arrives at ' + at + '. Consider stopping earlier.', null,
+      n + ' arrives too late (' + at + '). Fix it.'));
+  }
 }
 
 // 8px bar: fill up to the hours driven, a tick at the limit; over the limit the fill runs past the tick
@@ -77,14 +94,13 @@ function hoursBar(min, limit, scale) {
   return bar;
 }
 
-// A warning with Ask copilot to fix, which stays disabled until the copilot is built
-function warning(text, cls) {
+// A warning with Ask copilot to fix, which opens the copilot with ask filled in
+function warning(text, cls, ask) {
   var box = el('div', 'day-warn');
   box.appendChild(el('p', cls, text));
   var b = el('button', 'btn-text', 'Ask copilot to fix');
   b.type = 'button';
-  b.title = COPILOT_SOON;
-  b.setAttribute('aria-disabled', 'true');
+  b.addEventListener('click', function () { if (askFix) askFix(ask, b); });
   box.appendChild(b);
   return box;
 }

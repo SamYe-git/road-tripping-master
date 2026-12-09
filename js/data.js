@@ -1,4 +1,4 @@
-// Every read and write of trips and stops, in one place. Row Level Security limits each call to the trips the
+// Every read and write of trips, stops, activity and copilot chats, in one place. Row Level Security limits each call to the trips the
 // signed-in person is a member of. Each function throws when the call fails.
 // In memory a stop is { id, name, label, lat, lon, type, minutes, leave_at, position }, with leave_at (and the
 // trip's start_at) as datetime-local values; the tables keep them as timestamptz.
@@ -121,6 +121,32 @@ export async function deleteStop(id) {
 
 export async function logActivity(tripId, text) {
   await run(supabase.from('activity').insert({ trip_id: tripId, text: text }));
+}
+
+// ---------- Copilot ----------
+
+// The trip's version, which goes up on any change to the trip or its stops; null when I can't read it
+export async function tripVersion(id) {
+  var t = await run(supabase.from('trips').select('version').eq('id', id).maybeSingle());
+  return t ? Number(t.version) : null;
+}
+
+// Who made the trip's newest change: { userId, email }, or null when there is no activity
+export async function lastChangedBy(tripId) {
+  var a = await run(supabase.from('activity').select('user_id').eq('trip_id', tripId).order('at', { ascending: false }).limit(1));
+  if (!a.length || !a[0].user_id) return null;
+  var m = await run(supabase.from('trip_members').select('email').eq('trip_id', tripId).eq('user_id', a[0].user_id).maybeSingle());
+  return { userId: a[0].user_id, email: m ? m.email : null };
+}
+
+// My chat with the copilot for this trip, oldest first: [{ role, content }] (RLS: only my own messages)
+export async function listMessages(tripId) {
+  return run(supabase.from('copilot_messages').select('role, content').eq('trip_id', tripId).order('at', { ascending: true }));
+}
+
+// Clears my chat for this trip
+export async function clearMessages(tripId) {
+  await run(supabase.from('copilot_messages').delete().eq('trip_id', tripId));
 }
 
 // ---------- Trips saved in this browser (before accounts) ----------

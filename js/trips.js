@@ -1,10 +1,12 @@
 // The My trips page: + New trip, then a card per trip I'm a member of, last changed first. After a sign-in,
-// it offers to move the trips still saved in this browser into the account.
+// it offers to move the trips still saved in this browser into the account. With no trips, the Ask box
+// starts a trip and hands the request to the copilot.
 
 import { el, icon, avatar, warnBox, loadingBox } from './ui.js';
 import { listTrips, localTrips, forgetLocalTrip, createTrip, addStops, logActivity } from './data.js';
 import { userName } from './supabase.js';
-import { tripDates, inProgress, dayDate } from './plan.js';
+import { tripDates, inProgress, dayDate, nextFullHour, DEFAULT_LIMIT_MIN } from './plan.js';
+import { askWhenOpen } from './copilot.js';
 
 var MAX_AVATARS = 4;
 
@@ -150,6 +152,66 @@ export function offerMove() {
   askMove = true;
 }
 
+// ---------- Ask box (no trips yet) ----------
+
+// "Where do you want to go?": makes an empty trip, opens it, and the copilot gets the text
+function askBox() {
+  var f = el('form', 'ask-box');
+  f.noValidate = true;
+  var field = el('div', 'field');
+  var label = el('label', 'label', 'Where do you want to go?');
+  label.htmlFor = 'tripsAsk';
+  var input = el('input');
+  input.id = 'tripsAsk';
+  input.autocomplete = 'off';
+  input.placeholder = 'Austin to Boston, max 8 hours a day';
+  input.setAttribute('aria-describedby', 'tripsAskErr');
+  var err = el('p', 'err');
+  err.id = 'tripsAskErr';
+  err.hidden = true;
+  field.appendChild(label);
+  field.appendChild(input);
+  field.appendChild(err);
+  var go = el('button', 'btn-primary', 'Ask the copilot');
+  go.type = 'submit';
+  f.appendChild(field);
+  f.appendChild(go);
+  var status = el('div', 'status');
+  f.appendChild(status);
+
+  function showErr(text) {
+    err.textContent = text || '';
+    err.hidden = !text;
+    if (text) input.setAttribute('aria-invalid', 'true');
+    else input.removeAttribute('aria-invalid');
+  }
+  input.addEventListener('input', function () { showErr(null); });
+  f.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var text = input.value.trim();
+    if (!text) { showErr('Type what you want the copilot to do.'); input.focus(); return; }
+    if (text.length > 400) { showErr('Keep it under 400 characters.'); input.focus(); return; }
+    go.disabled = true;
+    status.replaceChildren();
+    var id = crypto.randomUUID();
+    try {
+      await createTrip({ id: id, name: null, start_at: nextFullHour(new Date()), daily_limit_min: DEFAULT_LIMIT_MIN, drivers: [] });
+    } catch (x) {
+      go.disabled = false;
+      status.replaceChildren(warnBox('Couldn’t start the trip. Check your connection, then try again.'));
+      return;
+    }
+    try {
+      await logActivity(id, userName() + ' created the trip');
+    } catch (x) {
+      // the trip is made; only its first activity line is missing
+    }
+    askWhenOpen(id, text);
+    location.hash = '#/plan/' + id;
+  });
+  return f;
+}
+
 // ---------- Page ----------
 
 export async function showTrips() {
@@ -169,7 +231,10 @@ export async function showTrips() {
   if (mine !== seq) return;
   list.forEach(function (t) { grid.appendChild(tripCard(t)); });
   note.replaceChildren();
-  if (!list.length) note.appendChild(el('p', 'hint', 'No trips yet. Tell the copilot where you want to go.'));
+  if (!list.length) {
+    note.appendChild(el('p', 'hint', 'No trips yet. Tell the copilot where you want to go.'));
+    note.appendChild(askBox());
+  }
   note.hidden = list.length > 0;
   var local = askMove ? localTrips() : [];
   if (local.length) showOffer(local);

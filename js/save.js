@@ -74,19 +74,28 @@ export function createFromMemory(trip) {
   return id;
 }
 
-// The route landed with stops next instead of prev: deletes the stops that left, adds the new ones and moves
-// the ones out of order, each halfway between its neighbours. A trip not saved yet is created (signed in).
-export function saveStops(trip, prev, next) {
+// The route landed with stops next instead of prev: deletes the stops that left, adds the new ones, moves the
+// ones out of order (each halfway between its neighbours) and saves a kept stop's new type (a copilot draft can
+// turn a Stop into a Stay). Stops are matched by id. A trip not saved yet is created (signed in).
+// text, when given, is the one activity row for the whole change ("adopted the copilot’s plan"); otherwise
+// each stop gets its own.
+export function saveStops(trip, prev, next, text) {
   if (!currentUser() || next.length < 2) return;
   if (trip.currentId == null) {
     createFromMemory(trip);
     return;
   }
   var id = trip.currentId;
+  var say = text ? function () {} : function (t) { note(id, t); };
+  var kept = {};
+  next.forEach(function (s) { if (s.id) kept[s.id] = true; });
+  var before = {};
   prev.forEach(function (s) {
-    if (!s.id || next.indexOf(s) > -1) return;
+    if (!s.id) return;
+    before[s.id] = s;
+    if (kept[s.id]) return;
     push(function () { return deleteStop(s.id); });
-    note(id, 'removed ' + s.name);
+    say('removed ' + s.name);
   });
   placeStops(next).forEach(function (c) {
     var s = next[c.i];
@@ -95,12 +104,20 @@ export function saveStops(trip, prev, next) {
       s.id = crypto.randomUUID();
       var copy = snapshot(s);
       push(function () { return addStop(id, copy, c.position); });
-      note(id, 'added ' + s.name);
+      say('added ' + s.name);
     } else {
       push(function () { return moveStop(s.id, c.position); });
-      note(id, 'moved ' + s.name);
+      say('moved ' + s.name);
     }
   });
+  next.forEach(function (s) {
+    var old = before[s.id];
+    if (!old || old.type === s.type) return;
+    var type = s.type;
+    push(function () { return updateStop(s.id, { type: type }); });
+    say('made ' + s.name + (type === 'stay' ? ' a Stay' : ' a Stop'));
+  });
+  if (text) note(id, text);
 }
 
 // Runs save after typing pauses; a newer edit of the same field of the same owner replaces it

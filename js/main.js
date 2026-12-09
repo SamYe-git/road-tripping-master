@@ -10,6 +10,7 @@ import { setupSignIn, showSignIn, setupAccount, showAccount } from './signin.js'
 import { createFromMemory, resetSave } from './save.js';
 import { setupMap } from './map.js';
 import { setupSettings } from './settings.js';
+import { setupCopilot, resetCopilot, tripOpened } from './copilot.js';
 import { el, toast, warnBox, loadingBox } from './ui.js';
 
 var signinPage = document.getElementById('signin');
@@ -58,6 +59,7 @@ setupSettings();
 
 // Clears the Plan page for a new trip. The trip that was there stays saved (or, signed out, is gone).
 function newTrip() {
+  resetCopilot();
   clearTrip();
   start.set(null);
   dest.set(null);
@@ -79,6 +81,7 @@ var firstRoute = true;   // no focus move on page load
 var afterSignIn = null;  // the address to go to after signing in (a trip opened while signed out)
 var openSeq = 0;         // only the newest trip asked for may open
 var page = null;         // the page on show
+var signInWhy = null;    // the line above Sign in when something asked for it ("Sign in to use the copilot.")
 
 function show(next, focusEl) {
   page = next;
@@ -114,9 +117,9 @@ async function openTrip(id) {
     return;
   }
   if (mine !== openSeq) return;
-  if (!t || t.stops.length < 2) {
+  if (!t) {
     var box = el('div', 'notice-msg');
-    box.appendChild(el('p', null, t ? 'This trip has no stops yet.' : 'You don’t have access to this trip. Ask a member to invite you.'));
+    box.appendChild(el('p', null, 'You don’t have access to this trip. Ask a member to invite you.'));
     var a = el('a', 'btn-secondary', 'My trips');
     a.href = '#/trips';
     box.appendChild(a);
@@ -130,9 +133,15 @@ async function openTrip(id) {
   trip.daily_limit_min = t.daily_limit_min;
   trip.drivers = t.drivers;
   leaveInput.value = trip.start_at = t.start_at;
-  start.set(t.stops[0]);
-  dest.set(t.stops[t.stops.length - 1]);
-  routeTrip(t.stops);
+  // A trip with no stops yet (made from the Ask box, or by the copilot) opens empty
+  if (t.stops.length) start.set(t.stops[0]);
+  if (t.stops.length > 1) {
+    dest.set(t.stops[t.stops.length - 1]);
+    routeTrip(t.stops);
+  } else {
+    trip.stops = t.stops;
+  }
+  tripOpened();
 }
 
 function route() {
@@ -142,7 +151,8 @@ function route() {
   openSeq++;
   if (h === '#/signin') {
     if (user) return go('#/trips');
-    showSignIn(trip.stops.length > 1 && !trip.currentId ? 'Sign in to save this trip.' : null);
+    showSignIn(signInWhy || (trip.stops.length > 1 && !trip.currentId ? 'Sign in to save this trip.' : null));
+    signInWhy = null;
     show('signin', document.getElementById('signinTitle'));
   } else if (h === '#/trips') {
     if (!user) {
@@ -189,6 +199,17 @@ document.getElementById('newTrip').addEventListener('click', function () { go('#
 document.getElementById('saveTrip').addEventListener('click', function () { go('#/signin'); });
 window.addEventListener('hashchange', route);
 setupSignIn(signedIn);
+setupCopilot({
+  signIn: function () {
+    signInWhy = 'Sign in to use the copilot.';
+    afterSignIn = '#/plan'; // back to the trip planned while signed out
+    go('#/signin');
+  },
+  adopted: function (stops) {
+    start.set(stops[0]);
+    dest.set(stops[stops.length - 1]);
+  }
+});
 setupAccount();
 
 // The first call (the saved session, or none) starts the router; signing out anywhere clears the trip
