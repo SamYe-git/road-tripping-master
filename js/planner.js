@@ -29,6 +29,7 @@ var DRIVE_ERR = 'Couldn’t reach the route service. Check your connection, then
 
 var tripNameBtn = document.getElementById('tripName');
 var tripNameText = document.getElementById('tripNameText');
+var inviteBtn = document.getElementById('inviteBtn');
 var routeEl = document.getElementById('route');
 var planBtn = document.getElementById('planBtn');
 var routeLink = document.getElementById('routeLink');
@@ -167,10 +168,12 @@ export function tripTitle() {
   return s.length > 1 ? s[0].name + ' → ' + s[s.length - 1].name : 'New trip';
 }
 
-function nameTrip() {
+// The trip's name in the top bar, and Invite once the trip is saved (an empty trip opening calls it too)
+export function nameTrip() {
   var t = tripTitle();
   tripNameText.textContent = t;
   tripNameBtn.setAttribute('aria-label', t + ', trip settings');
+  inviteBtn.hidden = !currentUser() || trip.currentId == null; // only a saved trip has members
 }
 
 // Moves the stop at from to to (both middle stops), says so, and routes the new order

@@ -2,13 +2,11 @@
 // it offers to move the trips still saved in this browser into the account. With no trips, the Ask box
 // starts a trip and hands the request to the copilot.
 
-import { el, icon, avatar, warnBox, loadingBox } from './ui.js';
+import { el, icon, avatarRow, warnBox, loadingBox } from './ui.js';
 import { listTrips, localTrips, forgetLocalTrip, createTrip, addStops, logActivity } from './data.js';
 import { userName } from './supabase.js';
 import { tripDates, inProgress, dayDate, nextFullHour, DEFAULT_LIMIT_MIN } from './plan.js';
 import { askWhenOpen } from './copilot.js';
-
-var MAX_AVATARS = 4;
 
 var grid = document.getElementById('tripGrid');
 var note = document.getElementById('tripsNote');
@@ -55,15 +53,6 @@ function sketch(stops) {
   return svg;
 }
 
-// Member initials, up to 4, then "+2"
-function avatars(members) {
-  var row = el('div', 'avatars');
-  members.slice(0, MAX_AVATARS).forEach(function (m, k) { row.appendChild(avatar(m.email, k % 7 + 1)); });
-  if (members.length > MAX_AVATARS) row.appendChild(el('span', 'avatar more', '+' + (members.length - MAX_AVATARS)));
-  row.setAttribute('aria-label', members.map(function (m) { return m.email; }).join(', '));
-  return row;
-}
-
 function tripCard(t) {
   var a = el('a', 'trip-card');
   a.href = '#/plan/' + t.id;
@@ -80,7 +69,7 @@ function tripCard(t) {
       ? dayDate(dates.first) + ' – ' + dayDate(dates.last) : dayDate(dates.first)));
   }
   a.appendChild(el('p', null, ok ? route + ' · ' + dates.count + (dates.count === 1 ? ' day' : ' days') : route));
-  if (t.members.length) a.appendChild(avatars(t.members));
+  if (t.members.length) a.appendChild(avatarRow(t.members));
   return a;
 }
 

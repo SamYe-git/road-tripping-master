@@ -1,7 +1,7 @@
 // Start-up and the hash router: #/signin, #/trips (My trips), #/plan (a new trip), #/plan/:id (a saved trip)
 
 import { placeField } from './search.js';
-import { trip, routeTrip, clearTrip, addInBestGap, selectStop } from './planner.js';
+import { trip, routeTrip, clearTrip, addInBestGap, selectStop, nameTrip } from './planner.js';
 import { nextFullHour } from './plan.js';
 import { showTrips, offerMove } from './trips.js';
 import { loadTrip } from './data.js';
@@ -11,6 +11,7 @@ import { createFromMemory, resetSave } from './save.js';
 import { setupMap } from './map.js';
 import { setupSettings } from './settings.js';
 import { setupCopilot, resetCopilot, tripOpened } from './copilot.js';
+import { setupInvite, showMembers } from './invite.js';
 import { el, toast, warnBox, loadingBox } from './ui.js';
 
 var signinPage = document.getElementById('signin');
@@ -20,6 +21,7 @@ var notice = document.getElementById('notice');
 var noticeBody = document.getElementById('noticeBody');
 var myTripsBtn = document.getElementById('myTrips');
 var tripTitle = document.getElementById('tripTitle');
+var tripTools = document.getElementById('tripTools');
 var leaveInput = document.getElementById('leave');
 
 // Each field ranks its results near the other picked stop
@@ -60,6 +62,7 @@ setupSettings();
 // Clears the Plan page for a new trip. The trip that was there stays saved (or, signed out, is gone).
 function newTrip() {
   resetCopilot();
+  showMembers([]);
   clearTrip();
   start.set(null);
   dest.set(null);
@@ -90,6 +93,7 @@ function show(next, focusEl) {
   plan.hidden = page !== 'plan';
   notice.hidden = page !== 'notice';
   tripTitle.hidden = page !== 'plan';
+  tripTools.hidden = page !== 'plan';
   window.scrollTo(0, 0);
   if (!firstRoute && focusEl) focusEl.focus({ preventScroll: true });
 }
@@ -129,6 +133,7 @@ async function openTrip(id) {
   show('plan', document.getElementById('from'));
   newTrip();
   trip.currentId = t.id;
+  showMembers(t.members);
   trip.name = t.name;
   trip.daily_limit_min = t.daily_limit_min;
   trip.drivers = t.drivers;
@@ -140,6 +145,7 @@ async function openTrip(id) {
     routeTrip(t.stops);
   } else {
     trip.stops = t.stops;
+    nameTrip();
   }
   tripOpened();
 }
@@ -199,6 +205,7 @@ document.getElementById('newTrip').addEventListener('click', function () { go('#
 document.getElementById('saveTrip').addEventListener('click', function () { go('#/signin'); });
 window.addEventListener('hashchange', route);
 setupSignIn(signedIn);
+setupInvite();
 setupCopilot({
   signIn: function () {
     signInWhy = 'Sign in to use the copilot.';

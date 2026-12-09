@@ -23,12 +23,17 @@
     </button>
   </h1>
   <div class="top-right">
+    <div class="trip-tools" id="tripTools" hidden>
+      <div class="members" id="members" hidden></div>
+      <button type="button" class="btn-text" id="inviteBtn" aria-haspopup="dialog" hidden>Invite</button>
+    </div>
     <button type="button" class="btn-text" id="myTrips" hidden>My trips</button>
     <button type="button" class="btn-text" id="signInBtn" hidden>Sign in</button>
     <div class="account" id="account" hidden>
       <button type="button" class="avatar-btn" id="avatarBtn" aria-expanded="false" aria-controls="accountMenu"></button>
       <div class="account-menu" id="accountMenu" hidden>
         <p class="account-email" id="accountEmail"></p>
+        <button type="button" class="btn-text menu-trips" id="menuTrips">My trips</button>
         <button type="button" class="btn-text" id="signOutBtn">Sign out</button>
         <p class="err" id="accountErr" hidden>Couldn’t sign out. Try again.</p>
       </div>

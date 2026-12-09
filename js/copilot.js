@@ -3,7 +3,7 @@
 // pinned under the day list while a draft is open. Signed out, the Copilot button opens Sign in.
 
 import { el, icon, warnBox } from './ui.js';
-import { trip, showDraft, adoptStops } from './planner.js';
+import { trip, showDraft, adoptStops, nameTrip } from './planner.js';
 import { buildDraft, draftCoords } from './draftview.js';
 import { missingText } from './draft.js';
 import { drawDraft } from './map.js';
@@ -200,6 +200,7 @@ async function sendText(text) {
   try {
     var id = await ensureTrip(trip);
     loadedFor = id;
+    nameTrip(); // a trip saved just now gets Invite
     answer = await ask(id, text);
   } catch (e) {
     typing.remove();

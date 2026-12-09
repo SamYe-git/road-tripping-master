@@ -1,4 +1,4 @@
-// Every read and write of trips, stops, activity and copilot chats, in one place. Row Level Security limits each call to the trips the
+// Every read and write of trips, stops, members, invites, activity and copilot chats, in one place. Row Level Security limits each call to the trips the
 // signed-in person is a member of. Each function throws when the call fails.
 // In memory a stop is { id, name, label, lat, lon, type, minutes, leave_at, position }, with leave_at (and the
 // trip's start_at) as datetime-local values; the tables keep them as timestamptz.
@@ -121,6 +121,28 @@ export async function deleteStop(id) {
 
 export async function logActivity(tripId, text) {
   await run(supabase.from('activity').insert({ trip_id: tripId, text: text }));
+}
+
+// ---------- Members and invites ----------
+
+// The trip's members, first joined first: [{ user_id, email, joined_at }]
+export async function listMembers(tripId) {
+  var rows = await run(supabase.from('trip_members').select('user_id, email, joined_at').eq('trip_id', tripId));
+  return rows.sort(byJoined);
+}
+
+// The trip's invites not accepted yet, oldest first: [{ id, email }]
+export async function listInvites(tripId) {
+  return run(supabase.from('invites').select('id, email').eq('trip_id', tripId).order('created_at', { ascending: true }));
+}
+
+// Invites email to the trip (RLS: only a member can). Throws { code: '23505' } when it is already invited.
+export async function addInvite(tripId, email) {
+  await run(supabase.from('invites').insert({ trip_id: tripId, email: email }));
+}
+
+export async function cancelInvite(id) {
+  await run(supabase.from('invites').delete().eq('id', id));
 }
 
 // ---------- Copilot ----------

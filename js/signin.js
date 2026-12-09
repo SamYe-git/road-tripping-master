@@ -174,6 +174,11 @@ function openMenu(on) {
 export function setupAccount() {
   signInBtn.addEventListener('click', function () { location.hash = '#/signin'; });
   avatarBtn.addEventListener('click', function () { openMenu(menu.hidden); });
+  // Phones: My trips lives in this menu (the top bar has no room for it)
+  document.getElementById('menuTrips').addEventListener('click', function () {
+    openMenu(false);
+    location.hash = '#/trips';
+  });
   menu.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
     openMenu(false);

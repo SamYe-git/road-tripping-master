@@ -16,6 +16,18 @@
 .avatars { display: flex; }
 .avatars .avatar + .avatar { margin-left: calc(var(--space) * -1); }
 
+/* Top bar on the Plan page: member avatars and Invite */
+.trip-tools { display: flex; align-items: center; gap: var(--space); }
+
+/* Invite modal: email, Send invite, then the members and pending invites */
+.invite, .invite-form { display: flex; flex-direction: column; gap: calc(var(--space) * 2); }
+.invite-form .btn-primary { align-self: flex-start; }
+.member-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.member { display: flex; align-items: center; gap: var(--space); min-height: 44px; border-bottom: 1px solid var(--line); }
+.member-email { flex: 1; min-width: 0; font-size: var(--t-small); overflow-wrap: anywhere; }
+.member-state { flex: none; display: flex; align-items: center; }
+.member-state .btn-text { padding: 0 var(--space); font-size: var(--t-small); }
+
 /* Account corner: avatar button and its menu */
 .account { position: relative; }
 .avatar-btn { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; background: transparent; border: 0; border-radius: var(--radius-pill); cursor: pointer; }
@@ -46,7 +58,12 @@
 .notice-msg p { margin: 0; }
 .notice-msg a { text-decoration: none; }
 
+/* My trips in the account menu: phones only (the top bar's My trips button is hidden there) */
+.menu-trips { display: none; }
+
 @media (max-width: 640px) {
+  #myTrips { display: none; }
+  .account-menu .menu-trips { display: inline-flex; align-items: center; }
   .signin { padding-top: calc(var(--space) * 3); }
   .signin-card { padding: calc(var(--space) * 2); }
   .code-boxes { gap: calc(var(--space) / 2); }

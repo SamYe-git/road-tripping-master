@@ -137,3 +137,13 @@ export function avatar(email, k) {
   a.title = email || '';
   return a;
 }
+
+// Member avatars, up to max (4 when not given), then "+2"
+export function avatarRow(members, max) {
+  var n = max || 4;
+  var row = el('div', 'avatars');
+  members.slice(0, n).forEach(function (m, k) { row.appendChild(avatar(m.email, k % 7 + 1)); });
+  if (members.length > n) row.appendChild(el('span', 'avatar more', '+' + (members.length - n)));
+  row.setAttribute('aria-label', members.map(function (m) { return m.email; }).join(', '));
+  return row;
+}
