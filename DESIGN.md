@@ -29,15 +29,15 @@ Covers everything in `PRD.md`. Values here are the only ones the code may use: i
 | `--suv-red-dark` | `#9c2c18` | Primary button hover/pressed |
 | `--sky` | `#8fc3df` | Info highlights, the copilot's draft route |
 | `--meadow` | `#a9b84f` | Success (reached, saved), hours bar under the limit |
-| `--pine` | `#3d5136` | Secondary buttons' text, map pin outlines |
-| `--asphalt` | `#4a4744` | Leg connectors, the route casing |
+| `--pine` | `#3d5136` | Secondary buttons' text |
+| `--asphalt` | `#4a4744` | Leg connectors |
 | `--snow` | `#ffffff` | Text on red and on photos |
 | `--warn` | `#c8572a` | Over the limit, late arrival, errors |
 | `--warn-bg` | `#fbe9df` | Background of warnings and error messages |
 | `--focus` | `#d49b1a` | Focus outline (the gold from MP3) |
 | `--scrim` | `rgba(36,34,31,.35)` | Backdrop behind modals |
 
-**Day colors** (route line and day badge, in order, repeating after 7): `#c23a22`, `#2f6f9f`, `#d49b1a`, `#3f7d4e`, `#7a4fa0`, `#d0672b`, `#2b8a8a`. On the map each day's line has a 2px `--snow` casing so it reads on any tile.
+**Day colors** (route line and day badge, in order, repeating after 7): `#c23a22`, `#2f6f9f`, `#a87a0e`, `#3f7d4e`, `#7a4fa0`, `#b4531c`, `#2b8a8a`. Day 3 (gold) and Day 6 (orange) are darker than MP3's so they stay visible on the warm watercolor tiles and as a pin border on `--snow`; `--focus` keeps the bright gold. On the map each day's line sits on a dark casing (see Map).
 
 ### Type
 
@@ -68,6 +68,7 @@ Loaded from Google Fonts (pinned families, `display=swap`).
 | `--pill-h-phone` | `44px` (the same pills on phones, ≤640px, for the tap target) |
 | `--shadow-1` | `0 1px 2px rgba(36,34,31,.08), 0 2px 6px rgba(36,34,31,.06)` (cards) |
 | `--shadow-2` | `0 8px 24px rgba(36,34,31,.16)` (drawer, floating search, popovers) |
+| `--shadow-pin` | `0 0 0 2px rgba(36,34,31,.55), 0 2px 6px rgba(36,34,31,.35)` (map pins: a dark ring outside the border, then a soft drop) |
 | `--ease` | `cubic-bezier(.2,.7,.2,1)` |
 | `--fast` | `150ms` (hover, press) |
 | `--slow` | `320ms` (drawer, page changes) |
@@ -133,8 +134,15 @@ Focus everywhere: `3px solid var(--focus)`, offset `2px`. With `prefers-reduced-
 
 **Map.**
 - Tiles: Stamen Watercolor (Stadia Maps) with a light labels layer on top. Fallback if Stadia fails: OpenStreetMap standard tiles. Attribution shown as the tile providers require.
-- Route: each day a 5px line in its day color with a 2px `--snow` casing. Copilot draft: 4px dashed `--sky` line, current route dimmed to 40%.
-- Pins: 28px circles in `--paper-raised` with a 2px day-color border and the number in `--font-data`; overnight stops use a bed icon on the day color; the selected pin scales to 1.15 with `--shadow-2`. On Today, my location is a 14px `--sky` dot with a soft pulse (no pulse with reduced motion).
+- Calmer tiles: the base tile layer (watercolor, or the OSM fallback) is drawn at `opacity: .8` with `filter: saturate(.75)`, on its own pane only. The labels layer, route and pins are not toned down, so they sit above a quieter map.
+- Route: each day a 6px line in its day color on an 11px casing in `--ink` at 70% opacity (a dark edge of 2.5px on each side), so it reads on light and warm tiles alike. All casings are drawn first, then all day lines. The selected day stays full color; other days are not dimmed. Copilot draft: 4px dashed `--sky` line, current route dimmed to 40%.
+- Pins: all pins sit in a 44px tap target and use `--shadow-pin`.
+  - Stops: 34px circle, `--snow` fill, 3px border in the day color, the stop's number (as in the day list) in `--font-data` 14px 700 `--ink`.
+  - Stays (overnight): 38px circle filled with the day color, bed icon in `--snow`, so overnights stand out.
+  - Start and destination: 34px circle filled with `--ink`, no day-color border: "A" (`--font-data` 14px 700 `--snow`) for the start, a flag icon in `--snow` for the destination, so both ends of the trip are obvious. Only the pins change: the day list keeps its numbers, and the other pins keep theirs (2, 3 …), so a pin and its row always match.
+  - Selected: scales to 1.15 and adds `--shadow-2` after `--shadow-pin`. Keyboard focus: the 3px `--focus` outline, 2px outside the pin.
+- Pin labels: at zoom 7 and closer, each Stay shows its town (the city from "city, ST", or its name if it has none) in a small permanent label to the right of the pin: `--font-ui` 12px 600 `--ink`, `--paper-raised` background, `--radius-sm`, `--shadow-1`, padding 2px 8px. Below zoom 7 the labels are hidden. Quick stops (and the start and destination) show their name in the same style only on hover or keyboard focus (Leaflet tooltip).
+- On Today, my location is a 14px `--sky` dot with a soft pulse (no pulse with reduced motion).
 - Optional: the SUV side picture (`assets/suv-side.png`, 48px wide) marks the current day's position on Today's full-screen map.
 - **Search box:** floating at the top center of the map, 480px wide (full width minus 16px on phone), `--paper-raised`, `--shadow-2`, `--radius` 10px, 48px tall, search icon left. Suggestions drop below in the same card style: name in 15px 600, "Austin, TX" under it in 13px `--ink-soft`, hover `--paper-sunk`, up to 5.
 - Click-to-add: a small popover at the click point with the place name and **Add stop**.
