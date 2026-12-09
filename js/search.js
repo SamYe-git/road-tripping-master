@@ -86,7 +86,7 @@ function pointQuery(lat, lon) {
 // Ranked near the given point when there is one. Photon first, then the fallback; throws when both fail.
 // A bias scale of 0.5 (Photon's default is 0.2) lets a well-known place far away still beat a
 // same-named street nearby: "Graceland" finds the one in Memphis, not Graceland Drive.
-async function searchPlaces(q, near) {
+export async function searchPlaces(q, near) {
   var url = PHOTON_URL + '/api/?limit=5&lang=en&q=' + encodeURIComponent(q);
   if (near) url += '&lat=' + near.lat + '&lon=' + near.lon + '&location_bias_scale=0.5';
   try {
