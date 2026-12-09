@@ -6,10 +6,10 @@ Covers everything in `PRD.md`. Values here are the only ones the code may use: i
 
 **A painted road-trip film, with a paper road atlas you work on.**
 
-- The intro and the cockpit are AI-rendered stills and clips in a soft, painterly 3D look: a wide mountain meadow, a two-lane highway, a red boxy 1980s SUV, warm late-morning light.
+- The intro is a small 3D drive (Three.js): a little red toy-like car seen from behind on a two-lane highway through a wide mountain meadow, warm late-morning light; Start planning flies into its vintage cockpit. The car, cockpit and land are built in code; only the passing traffic comes from Kenney's Car Kit.
 - The title type comes from film title cards: big high-contrast serif italic words placed around the frame (reference: the "Boys To Trip Wyoming" reel). That serif is used only for big moments: the logo, page titles, tonight's town on the Today page.
 - The app itself is a clean, calm tool laid on warm paper: cream surfaces, graphite text, real shadows, one red for actions. It should feel like a well-made map and notebook, not a sketch.
-- Colors are taken from the intro video, so the film and the app feel like one world.
+- The intro's car, cockpit, road, land and sky are colored only from the tokens below, so the drive and the app feel like one world.
 - MP3's pixel cab, pencil lines and hand-drawn rivers are removed.
 - One light theme only (paper world, like MP3). No dark mode.
 
@@ -76,7 +76,7 @@ Loaded from Google Fonts (pinned families, `display=swap`).
 | `--daylist-w` | `380px` |
 | `--drawer-w` | `400px` |
 
-Focus everywhere: `3px solid var(--focus)`, offset `2px`. With `prefers-reduced-motion: reduce`, all transitions are instant and no video plays.
+Focus everywhere: `3px solid var(--focus)`, offset `2px`. With `prefers-reduced-motion: reduce`, all transitions are instant and the intro shows its drawn still version.
 
 ## Layout
 
@@ -106,7 +106,7 @@ Focus everywhere: `3px solid var(--focus)`, offset `2px`. With `prefers-reduced-
 
 ## Components
 
-**Top bar.** `--paper-raised`, `--topbar-h`, bottom border `1px --line`. Left: the logo in small (`--font-title` italic 22px, "Road" in `--suv-red`, "Tripping Master" in `--ink`), then the glovebox icon button (replays the intro). Center-left: trip name in `--font-ui` 18px 600, click to edit inline. Right: member avatars (28px circles, initials in `--font-ui` 12px 600 on the member's day color, overlapping by 8px, max 4 then "+2"), then text buttons.
+**Top bar.** `--paper-raised`, `--topbar-h`, bottom border `1px --line`. Left: the logo in small (`--font-title` italic 22px, "Road" in `--suv-red`, "Tripping Master" in `--ink`), then the glovebox icon button (replays the intro; hidden on phones ≤ 640px, where the top bar has no room and only the drawn intro exists). Center-left: trip name in `--font-ui` 18px 600, click to edit inline. Right: member avatars (28px circles, initials in `--font-ui` 12px 600 on the member's day color, overlapping by 8px, max 4 then "+2"), then text buttons.
 
 **Buttons.**
 - Primary: `--suv-red` fill, `--snow` text, `--font-ui` 15px 600, padding `10px 16px`, `--radius` 8px. Hover `--suv-red-dark`. Disabled: 40% opacity, `cursor: not-allowed`.
@@ -191,17 +191,63 @@ Same Plan layout without edit controls, the copilot or the top-bar buttons. The 
 
 ## Intro
 
-Assets in `assets/`: `intro.mp4` and `intro.webm` (≤ 3 MB, 1280×720, muted), `intro-poster.jpg` (last frame), `cockpit.jpg`, `glovebox.mp4`/`.webm`, `suv-side.png` (transparent).
+A 3D drive in a chase view, then **Start planning** flies into the cockpit, and the glovebox map leads into the app (`PRD.md` → Intro). Three.js `0.160.0` from jsdelivr, loaded with `import()` only when the intro runs. My car and its cockpit are built from simple shapes in code; road, land, sky and scenery textures are painted on a canvas (`CanvasTexture`, sRGB, max anisotropy) with a fixed-seed random generator, so they look the same every visit; the road itself uses a new seed every visit. Only the traffic, parked cars and roadwork are Kenney's Car Kit (CC0) models from `assets/`, loaded with Three.js's `GLTFLoader`.
 
-1. Full-screen black, then the video fades in (300 ms), `object-fit: cover`.
-2. The SUV drives past. After it leaves the frame (time set from the final clip, about 5 s), the words appear one by one:
-   - **Road**: top left, `--font-title` italic 700, `--t-hero`, `--ink`, slides up 24px and fades in over 600 ms.
-   - **Tripping**: right side, same style, 400 ms later.
-   - **Master**: under Tripping, 300 ms later.
-   - A thin `--snow` text shadow (`0 1px 12px rgba(255,255,255,.5)`) keeps the words readable on the sky.
-3. Hold 1.2 s, then "Click anywhere to start" fades in at the bottom in `--t-label` `--snow`.
-4. Click: cross-fade (600 ms) to `cockpit.jpg`. The glovebox area glows (a soft `--focus` radial light, pulsing slowly) and its label "Open the glovebox" appears on hover or focus. It's a real button with that `aria-label`.
-5. Click the glovebox: `glovebox.mp4` plays (map unfolds), then the app fades in (400 ms).
-6. "Skip intro" text button, top right, always visible. Esc also skips.
-7. Seen once: a flag in `localStorage`; signed-in returning users skip it entirely.
-8. Phones and reduced motion: no intro. Reduced motion on desktop: the poster with the logo already shown, then the cockpit with a still glovebox.
+### Scene colors
+
+Tokens only for everything built in code, read from `css/tokens.css` at run time. Shades are mixes of two tokens (for example `--meadow` toward `--pine` for darker grass); lighting and fog do the rest. The Kenney models keep the colors of their shared texture (`assets/Textures/colormap.png`).
+
+| Thing | Tokens |
+|---|---|
+| Asphalt, grain | `--asphalt`, mixed toward `--ink` / `--line` |
+| Center dashes | `--focus` (worn: lower opacity in spots) |
+| Edge lines | `--snow` |
+| Gravel shoulders | `--line` mixed with `--asphalt` |
+| Meadow grass | `--meadow`, mixed toward `--pine` |
+| Pines (needles, bark) | `--pine`; bark `--asphalt` mixed with `--suv-red-dark` |
+| Sky | `--sky` at the top to `--sky` mixed with `--paper` at the horizon; clouds `--snow` |
+| Fog | the horizon color |
+| Mountains (3 layers) | `--pine` mixed toward the horizon color, more for farther layers; snow caps `--snow` |
+| Lake | `--sky` mixed with `--pine` |
+| Fence posts, wood | `--asphalt` mixed with `--focus` |
+| Farmhouse | walls `--suv-red-dark`, trim `--paper`, roof `--asphalt` |
+| Gas station | `--paper`, `--suv-red` stripe, `--asphalt` |
+| Road signs, mile markers | `--pine` with `--snow` text, `--font-ui` 600 (markers `--font-data`) |
+| Billboard | `--paper-raised`, "Road" in `--suv-red`, "Tripping Master" in `--ink`, `--font-title` italic 700 (painted after `document.fonts.ready`) |
+| My car (outside) | body `--suv-red`, roof and cabin `--snow`, windows `--ink-soft`, wheels `--ink`, lights `--focus`; flat shading |
+| Shadows under the cars | a soft oval of `--ink` |
+| Cockpit | seats and door panels `--suv-red-dark` (leather) with `--suv-red` piping; dashboard `--paper` (cream paint), its top `--suv-red-dark`; gauges `--paper-raised` faces, `--ink` ticks, `--suv-red` needles, chrome rims and spokes `--line` (metallic); steering wheel `--ink`; mirror `--ink` with a horizon-colored glass; glovebox `--paper` lid, `--ink` inside |
+| Map | `--paper-raised` paper, `--line` grid, `--sky` water, `--meadow` parks, `--asphalt` roads, `--suv-red` route |
+| Light | Hemisphere `--sky` / `--meadow`; sun `--snow` mixed with `--focus`; inside the cockpit a soft warm light (`--paper`) |
+
+### Camera
+
+- **Driving:** behind and above the car (about 7 m back, 2.6 m up), looking at a point a little ahead of it. It follows with a smooth lag (position and direction eased toward their targets every frame) and leans a little into turns (a slight roll toward the inside). 60° vertical field of view; narrower windows widen it (up to 80°) so the road ahead stays in sight.
+- **Into the cockpit (1.5 s):** a smooth curve from the chase position, down to just behind the car, through the rear window, to the driver's eye. The outside of the car is hidden once the camera is inside; the cockpit is shown from then on. Field of view eases to 70°.
+- ACES filmic tone mapping, sRGB output. Pixel ratio at most 1.75, lowered when frames get slow; the loop pauses when the tab is hidden.
+
+### Traffic models
+
+- **Used:** oncoming: sedan, SUV, truck, delivery, taxi; parked on the shoulder: police, tractor; roadwork: cone, box. No karts, race cars or debris.
+- **Loading:** after my car is on screen; the drive never waits for them; until they arrive the road is simply quiet.
+- **Reuse:** one loaded copy per model, shown as clones (shared geometry and one shared material). At most 8 oncoming cars at once, recycled when they're behind me, like the road chunks.
+
+### Layout (on top of the 3D view)
+
+- **Skip intro**: text button, top right, always visible, `--snow` on a `--scrim` pill.
+- **Top left**: the odometer, "0012.3 MI", `--font-data` 600 `--t-small`, `--snow` on a `--scrim` pill.
+- **Bottom center**: **Start planning**, a big primary button (56px tall, `--t-h2` text, `--shadow-2`), always visible.
+- **Bottom left**: the hint, `--scrim` pill, `--snow` text 14px, `--font-ui`: "↑ / W gas · ↓ / S brake · ← → or A / D steer · Start planning when you're ready". On narrow windows it wraps above the Start button.
+- **Touch screens only** (any coarse pointer): ◀ ▶ at the bottom left, brake and gas at the bottom right, 56px square, `--paper-raised` with `--ink` icons, `--radius`; pressed: `--suv-red` with `--snow`. The hint is hidden there.
+- While Three.js loads: `--ink` background with "Starting the engine…" in `--t-label` `--snow`.
+
+### Motion
+
+1. The car rests on the road; it tilts a little toward the outside of a turn and bounces a little with the speed (more on gravel and grass).
+2. Keys: ↑/W gas, ↓/S brake then reverse, ←/→ or A/D steer; Enter starts; Esc skips. Wheels spin with the speed; the front pair turns with the steering.
+3. Start planning: the car eases to a stop (up to 1.5 s), the camera flies into the cockpit (1.5 s), the glovebox lid swings open (500 ms), the folded map slides out and rises to the camera (600 ms), unfolds panel by panel (900 ms), the camera moves into it until it fills the screen (600 ms), then the 3D view fades into the app (400 ms).
+4. After the intro the renderer, geometries, textures and models are disposed.
+
+### Drawn version
+
+For phones (≤ 640px), reduced motion, no WebGL, or when Three.js fails (test switch: `?nowebgl`). An inline SVG in the same token colors: sky, mountains, meadow, the road, the billboard with the logo, and my little red car from behind on the road (red body, white cabin, dark windows, black wheels). The billboard, road and car sit in the middle band, so a portrait phone shows them. The big primary **Start planning** button below the car (56px tall, `--t-h2` text, `--shadow-2`); it fades into the app (400 ms; instant with reduced motion). Skip intro and Esc work the same.

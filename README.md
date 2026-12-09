@@ -1,5 +1,16 @@
 # road-tripping-master
 
+## Libraries
+
+All loaded from a CDN with an exact pinned version; no build step.
+
+- **Leaflet 1.9.4**: the map, pins and route lines.
+- **@supabase/supabase-js 2.45.4**: sign-in with an email code, the database, Realtime.
+- **Three.js 0.160.0**: the 3D intro drive (little red car, endless road, traffic, cockpit, glovebox map). Loaded only when the intro runs, so the planner never downloads it.
+- **Google Fonts**: Bodoni Moda, DM Sans, IBM Plex Mono.
+
+3D models: Kenney Car Kit (CC0), kenney.nl
+
 ## The required question
 
 > Pick one piece of AI output you did not accept as-is. What did it give you, what did you change, and how did you know it needed changing? Point at the commit.

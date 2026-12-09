@@ -16,6 +16,7 @@ Rules for any agent working on Road Tripping Master.
    - Leaflet (map)
    - `@supabase/supabase-js` v2 (ESM build)
    - Google Fonts: Bodoni Moda, DM Sans, IBM Plex Mono (as in `DESIGN.md`)
+   - Three.js `0.160.0` from jsdelivr (`three@0.160.0/build/three.module.js`, `examples/jsm/utils/BufferGeometryUtils.js` and `examples/jsm/loaders/GLTFLoader.js`, mapped as `three` and `three/addons/` by the import map in `index.html`), for the 3D intro only, loaded with `import()` when the intro runs, never by the planner
    Nothing else without asking me.
 7. Serverless functions live in `/api` on Vercel (Node, plain `fetch`, no packages): `api/copilot.js`, `api/places.js` and `api/geocode.js`.
 8. The MP3 code (`js/app.js`, first commit) is the starting point. Reuse its OSRM, Photon, Overpass, arrival-time and Google Maps logic by moving it into modules; don't rewrite what already works. `js/cab.js` (pixel cab) is removed when the new intro is built.
@@ -27,6 +28,7 @@ index.html            one page; screens switch by hash route
 css/tokens.css        only the :root tokens from DESIGN.md
 css/app.css           all other styles, using only those tokens
 css/account.css       Sign in, account menu, avatars, My trips cards, states in place of a trip
+css/intro.css         the intro's overlay, buttons, hint bar and drawn version
 js/main.js            start-up, hash router (#/signin, #/trips, #/plan, #/plan/:id, #/trip/:id/today, #/trip/:id/log, #/share/:shareId)
 js/supabase.js        the one Supabase client, auth helpers (sendCode, verifyCode, signOut, onAuthChange, currentUser)
 js/data.js            all reads/writes of trips, stops, members, invites, drive_log, activity; Realtime; reading old localStorage trips once to move them
@@ -49,14 +51,24 @@ js/draft.js           pure logic for copilot drafts: reply → places, which day
 js/draftview.js       builds a draft (place search, OSRM, days) and its read-only day cards
 js/today.js           Today page + geolocation
 js/log.js             Driving log page
-js/intro.js           intro video, logo timing, cockpit, glovebox
+js/intro/intro.js     intro flow: when it shows, Skip / Esc, the flag, focus, choosing 3D or drawn, closing into the app
+js/intro/sim.js       pure logic for the intro (no DOM, no Three.js): seeded random, road generator, chunk recycling, the car's speed and steering per frame, chase-camera follow, the fly path into the cockpit, oncoming traffic
+js/intro/textures.js  canvas-painted textures of the world (asphalt, grass, pines, sky, mountains, wood, signs, billboard)
+js/intro/world.js     road chunks, landscape, scenery, billboard, sky, lights
+js/intro/car.js       my low-poly car, built from boxes: body, cabin, windows, wheels that spin and steer
+js/intro/cockpit.js   the vintage inside of the car: seats, door panels, dashboard and gauges, wheel, mirror, glovebox
+js/intro/models.js    loads the Kenney traffic models lazily, after the car is on screen, and clones them
+js/intro/traffic.js   oncoming cars, parked police car / tractor, roadwork cones and boxes
+js/intro/mapfold.js   the paper road atlas and its unfolding
+js/intro/drive.js     renderer, input, chase camera, the loop, Start → cockpit → glovebox → map sequence, dispose
+js/intro/drawn.js     the drawn (SVG) version of the intro
 js/ui.js              small shared UI helpers (toasts, modals, state boxes)
 api/copilot.js        model call
 api/places.js         Geoapify Places proxy
 api/geocode.js        Geoapify geocoding proxy: Photon's fallback for search and reverse lookup
 supabase/schema.sql   every table, RLS policy, trigger and function, in one file I can run in the SQL editor
-assets/               intro video, cockpit, glovebox clip, suv-side.png
-tests/                node tests for the pure logic (plan.test.js, draft.test.js)
+assets/               Kenney Car Kit (CC0): .glb models, Textures/colormap.png, kenney-car-kit-license.txt; suv-side.png
+tests/                node tests for the pure logic (plan.test.js, draft.test.js, intro.test.js)
 vercel.json           maxDuration 60 s for api/copilot.js
 ```
 
@@ -66,7 +78,7 @@ Keep files under about 400 lines; split by feature if one grows past that.
 
 9. Use only the tokens in `css/tokens.css` (copied from `DESIGN.md`). No other colors, fonts, sizes, radii or shadows. If one is missing, stop and ask me.
 10. Mobile first. Check every change at 375px, 768px and 1440px wide. No horizontal scroll at 375px. Tap targets at least 44px on phones.
-11. Respect `prefers-reduced-motion`: no video, no animated transitions.
+11. Respect `prefers-reduced-motion`: no 3D intro (the drawn version instead), no animated transitions.
 
 ## Data and security
 
@@ -95,7 +107,7 @@ Keep files under about 400 lines; split by feature if one grows past that.
 18. Text from users, the model or any API goes on the page with `textContent` (or `createElement`), never `innerHTML`.
 19. Validate input before any request, as listed under Invalid input in `PRD.md`.
 20. `api/copilot.js`: send my instructions, the trip and the last 10 messages; ask for the JSON shape in `PRD.md`; parse it and check its shape; retry once on failure; return a clear error otherwise. Set the output token limit high enough for reasoning (at least 4000).
-21. Pure logic (`js/plan.js`) has no DOM and no fetch, so it can be tested by itself.
+21. Pure logic (`js/plan.js`, `js/draft.js`, `js/intro/sim.js`) has no DOM and no fetch, so it can be tested by itself.
 22. No dead code, no commented-out code, no `console.log` left behind.
 
 ## After each step

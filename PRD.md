@@ -20,7 +20,8 @@ Built from my Mini Project 3 (`SamYe-git/road-trip-planner`, copied in the first
 | Share link: read-only page for a friend | **Two kinds of sharing:** friends invited by email can edit everything; a separate view-only link for anyone else | The people in the car all need to change the plan, not just look at it. |
 | One copilot box that makes a plan | **Private copilot chat per person**, with drafts you adopt; also works mid-trip on the remaining days | Planning is a conversation, and plans change on the road. Each person's chat stays private; only the adopted plan is shared. |
 | (not in proposal) | **Today page** on the phone, using the phone's location | The app is used in two moments: before the trip and during it. |
-| (not in proposal) | **Intro animation** (desktop, first visit) | Gives the app its own identity; replaces MP3's pixel cab. |
+| (not in proposal) | **3D intro drive** (first visit): I drive a little red car on an endless random road, then press **Start planning**: the camera flies into the cockpit, the glovebox opens and a paper map unfolds into the app. Built with Three.js; replaces MP3's pixel cab and the planned AI video | A video can only be watched; a short drive I control in 3D is more memorable. My car, the road and the scenery are built in code; only the small traffic models are downloaded. |
+| First-person 3D drive from the driver's seat (earlier plan for the intro) | **Chase camera behind the car; Start flies the camera into the cockpit** | First-person driving was hard to read on a laptop; a chase camera like most driving games shows the car and the road, and Start flies the camera into the cockpit. |
 | Find along the road with Overpass (as in MP3) | **Find along the road with Geoapify Places**, through `api/places.js` | The public Overpass servers refused, timed out or returned 504 on route searches, so it never showed results. |
 | Place search only with Photon | **Photon with a 6 s time limit, then Geoapify geocoding** through `api/geocode.js` | Photon sometimes hangs: requests stayed pending, so search and the map's click popover froze. |
 | Invite emails from `api/invite.js` through Resend | **Supabase Auth emails through Gmail SMTP:** an invite is a row in `invites` plus a sign-in code email; `accept_invites()` adds the person at sign-in | Resend needs a verified custom domain, which I don't have. Gmail SMTP needs no domain, and the sign-in code is all an invitee needs. |
@@ -38,7 +39,7 @@ Built from my Mini Project 3 (`SamYe-git/road-trip-planner`, copied in the first
 
 ## Pages
 
-1. **Intro** (desktop, first visit only): video + logo, then the cockpit with a clickable glovebox, which opens into the Plan page.
+1. **Intro** (first visit only): a 3D drive in a little red car, seen from behind; **Start planning** flies into the cockpit, where the glovebox opens a paper map that leads into the app. A drawn still version on phones, with reduced motion or without WebGL.
 2. **Sign in**.
 3. **My trips**: list of trips I'm a member of, and New trip.
 4. **Plan** (desktop first, also works on phone): day cards, map, copilot drawer.
@@ -50,13 +51,26 @@ On a phone, a trip opens on **Today** when the trip is in progress, otherwise on
 
 ## Features
 
-### 1. Intro (desktop only)
+### 1. Intro (3D drive)
 
-- Plays once per browser, on the first visit. Returning signed-in users go straight to My trips (or their last trip). A small glovebox icon in the top bar replays it.
-- An AI-rendered video (painterly 3D look): a red boxy 1980s SUV drives across a mountain meadow from left to right and leaves the frame. Muted, autoplay, no loop.
-- The logo is HTML text on top of the video, not part of the video: **Road** (top) and **Tripping Master** (other side), high-contrast serif italic. Each word appears at a set time of the video (`currentTime`), after the SUV has passed.
-- Then a cockpit picture (same style). The glovebox is a clickable area that glows on hover. Clicking it plays a short clip (glovebox opens, a paper map unfolds) and opens the app.
-- Click or any key skips straight to the end. With `prefers-reduced-motion`, show the last frame with the logo, no video. Not shown on phones (≤ 640px).
+- **When:** once per browser, on the first visit (`localStorage` flag `rtm.introSeen`), and never for a signed-in user. The glovebox icon in the top bar replays it. **Skip intro** (top right, always visible) or Esc goes straight to the app.
+- **My car:** a small, chunky low-poly car made of a few boxes, like a toy, built in code: red body, white roof and cabin, dark grey windows, four black block wheels that spin with the speed; the front pair turns when I steer. Flat shading, a soft shadow under it. No brand, no logo.
+- **The drive (the landing page; no score, no crashes, no fail state):**
+  - A chase camera behind and above the car, like most driving games: it follows smoothly, looks a little ahead of the car and leans a little into turns.
+  - ↑ or W speeds up (to cruising speed), ↓ or S brakes and then backs up slowly, ←/→ or A/D steer. With nothing pressed the car rolls to a stop. On a touch screen: on-screen ◀ ▶, gas and brake buttons.
+  - The car tilts a little in turns and bounces a little over the road; more on the gravel shoulder and the grass, where it also slows down. It stays within the road and its sides.
+  - Hint bar: "↑ / W gas · ↓ / S brake · ← → or A / D steer · Start planning when you're ready".
+  - The road is generated as I drive: random gentle-to-medium curves, hills and dips, and the occasional long straight, with smooth joins. It's different every visit. Beside it, also random: meadow, pine forest, a lake, fences, a lone farmhouse, a gas station, mile markers, and green road signs with real US towns ("Moab 42").
+  - The road feels alive: now and then an oncoming car passes in the other lane (sedan, SUV, truck, delivery van, taxi; Kenney's Car Kit models; at most 8 at once, no collisions: one in my lane moves aside), a police car or a tractor stands parked on the shoulder, and cones and boxes mark a roadwork spot on the shoulder.
+  - The odometer (a small readout, top left) counts the real miles I drive this visit. A billboard reading **Road Tripping Master** comes up after about 0.3 mi, then every few miles: that's the logo moment.
+- **Start planning → cockpit → glovebox → app:** a big **Start planning** button at the bottom center, always visible (Enter does the same). Then:
+  - the car eases to a stop;
+  - the camera flies into the car over about 1.5 s, on a smooth path from behind, through the rear window, to the driver's eye; the outside of the car disappears as the camera passes inside;
+  - the inside, built in code, has a vintage feel like a classic 60s or 70s car: red leather door panels and seats, a cream painted dashboard with round gauges (chrome rims, needles), a thin black steering wheel with chrome spokes, a rear-view mirror, and the road and scenery through the windshield. No logos;
+  - the glovebox on the passenger side opens, a folded paper road map slides out, rises toward me and unfolds panel by panel; the view moves into the map until it fills the screen, then fades into the app: **My trips** when signed in, otherwise the **Plan** page.
+- **Drawn version:** when WebGL isn't available, Three.js fails to load, `prefers-reduced-motion` is on, or the screen is ≤ 640px wide, a still drawn view (the little red car from behind on the road, the billboard) with a big **Start planning** button that fades into the app. Never a blank page: if anything goes wrong, the intro closes and the app shows.
+- **Keyboard and screen readers:** the drive works with the keyboard; Start planning and Skip intro are HTML buttons (the touch buttons too); focus stays in the intro while it's open and returns to the app after; the scene has a text description.
+- **Built in code, plus small models:** Three.js (pinned, loaded only when the intro runs, so the planner never waits for it). My car, its cockpit, the road, land and scenery are built in code, with textures painted on a canvas. Only the traffic, the parked cars and the roadwork are Kenney's Car Kit (CC0) models from `assets/`: they load after my car is on screen, only the ones used, and are reused; the drive never waits for them.
 
 ### 2. Accounts and My trips
 
@@ -171,7 +185,6 @@ Layout (desktop): top bar, day cards on the left, map in the center, copilot dra
 
 | Item | Status |
 |---|---|
-| Intro video, cockpit picture, glovebox clip | In progress (Gemini/Veo, prompts in project files) |
 | OpenRouter model and my own key with a credit limit | Model: `google/gemini-3.8-flash`. Key in Vercel (Development). TODO: Production key, credit limit |
 | Stadia Maps account, domain registered | TODO |
 | Test trip: Austin, TX → Boston, MA | Have |
@@ -195,11 +208,11 @@ Layout (desktop): top bar, day cards on the left, map in the center, copilot dra
 | **Shared view** | Read-only plan and map, no edit buttons. Unshared or unknown link: "This trip isn't shared." |
 | **Not a member** | Opening a trip URL I'm not a member of: "You don't have access to this trip. Ask a member to invite you." |
 | **Location off** | Today page works without "left today"; note "Turn on location to see what's left of today." Use my location: "Location is off for this site. Type a place instead." (or "Couldn't find your location. Type a place instead." when it times out, "Couldn't find a place where you are. Type a place instead." when reverse lookup returns nothing). |
-| **Reduced motion** | No intro video, no animated transitions. |
+| **Reduced motion** | The intro shows its drawn still version; no animated transitions. |
 
 ## Checks
 
-1. First visit on a laptop: the SUV drives past, Road / Tripping Master appear, the cockpit shows, clicking the glovebox opens the app. Reload: no intro. Click the glovebox icon: it plays again.
+1. First visit on a laptop (private window): the little red car on the road; drive with the arrow keys past oncoming cars and the Road Tripping Master billboard; press Start planning: the camera flies into the cockpit, the glovebox opens, the map unfolds into the Plan page. Reload: no intro. Click the glovebox icon: it plays again. At 375px wide or with reduced motion: the drawn version.
 2. Sign in with a new email using the code: see "No trips yet."
 3. Ask the copilot "Austin to Boston, max 8 hours a day". See a draft with 3 or 4 days, each under 8 h by OSRM, dashed on the map. Adopt: the day cards and map update.
 4. Ask "make night 2 a BBQ town": only night 2 changes, and the change list says so.
@@ -245,5 +258,5 @@ Each step is its own set of commits, tested before the next.
 7. Collaboration: invites + email, Realtime, activity, view link.
 8. Today page + location.
 9. Driving log.
-10. Intro video, cockpit and glovebox.
+10. Intro: 3D drive with Three.js (low-poly car in a chase view, endless road, traffic, Start into the cockpit, glovebox map), drawn fallback.
 11. Tests, user test, README.
