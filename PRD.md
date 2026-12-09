@@ -91,7 +91,7 @@ Layout (desktop): top bar, day cards on the left, map in the center, copilot dra
 - A drawer from the right, opened by the **Copilot** button. **Private**: my chat with it for this trip is saved, and only I can read it.
 - **Plan mode:** the first request builds the whole trip. Follow-ups change it: "night 2 somewhere with BBQ", "add a day at the Smokies", "make it 4 days".
 - **On the road:** it does not get my live location. It gets the trip's progress from the plan: the last reached stop (with its `reached_at`), the current leg and the next stop, plus the remaining plan, and only changes what's ahead: "we're 2 hours behind, where do we sleep tonight?", "somewhere to eat in the next hour?".
-- **Drafts:** every change it proposes is a draft. The map shows the draft route dashed, the changed days are highlighted, and its "what changed" list shows on top. **Adopt** writes it to the shared trip; **Discard** drops it. If someone else changed the trip after the draft was made, Adopt says "Alex changed the trip since this draft. Make a new one?" with **Regenerate**.
+- **Drafts:** every change it proposes is a draft. The map shows the draft route dashed, the day list shows the draft's days (read only) with the changed days highlighted, and its "what changed" list shows on top. The last day's overnight is the destination, so a follow-up that drops days ends the trip earlier. **Adopt** writes it to the shared trip; **Discard** drops it. If someone else changed the trip after the draft was made, Adopt says "Alex changed the trip since this draft. Make a new one?" with **Regenerate**.
 - **The model never decides drive times.** It returns place names; my code finds each place with Photon and computes every leg with OSRM. Days over the limit are shown in red, not hidden.
 - Only helps with road trips. Anything else: "I can only help plan this road trip."
 - Called through my Vercel function `api/copilot.js`. The function adds my instructions, the trip, and the last 10 messages, and asks for JSON:
@@ -100,13 +100,14 @@ Layout (desktop): top bar, day cards on the left, map in the center, copilot dra
 {
   "reply": "One or two sentences to show in the chat.",
   "changes": ["Night 2 moved from Little Rock to Memphis for BBQ"],
+  "start": null,
   "days": [
     { "day": 1, "overnight": "Little Rock, AR", "stops": ["Buc-ee's, Texarkana, TX"], "reason": "About 8 hours, last big city before the Ozarks." }
   ]
 }
 ```
 
-  `days` is `null` when the answer doesn't change the plan (a question, or a refusal). The function checks the JSON parses and has this shape; if not, it retries once. Max output set high enough for reasoning models (the 11/22 test used 543 of 672 tokens on reasoning).
+  `days` is `null` when the answer doesn't change the plan (a question, or a refusal). `start` is "City, ST" only when the trip has no start yet or the request moves it; otherwise `null`. The function checks the JSON parses and has this shape; if not, it retries once (only if the request still has time). Max output 4000 tokens with reasoning capped at 2000, so the JSON always fits (a long request once spent 3,836 of 4,000 tokens on reasoning). One model call may take 50 s; the function has 60 s (`vercel.json`).
 
 ### 5. Collaboration
 
@@ -146,7 +147,7 @@ Layout (desktop): top bar, day cards on the left, map in the center, copilot dra
 | Geoapify Geocoding | Photon's fallback when it fails or times out: autocomplete (`GET /api/geocode?q=…&lat=…&lon=…`) and reverse lookup (`GET /api/geocode?lat=…&lon=…`, plus `&by=address` for Use my location's street-first name), only from `api/geocode.js` | Key in Vercel only (same `GEOAPIFY_KEY`) |
 | Geoapify Places | Find along the road, only from `api/places.js` | Key in Vercel only |
 | Leaflet (pinned version) + map tiles | Map. Idea: Stamen Watercolor tiles from Stadia Maps (domain-authorized, no key in code) with a labels layer. TODO: test look and limits | Domain registered with Stadia |
-| OpenRouter | Copilot model, only from `api/copilot.js`. TODO: model name | Key in Vercel only |
+| OpenRouter | Copilot model `google/gemini-3.8-flash` (pinned; `google/gemini-2.5-flash` is no longer served), only from `api/copilot.js` | Key in Vercel only |
 | Supabase | Auth (email code, also used to invite), database, Realtime. Auth emails go out through Gmail SMTP, set in the Supabase dashboard | Public anon key in the page; the Gmail app password only in the Supabase dashboard, never in the repo |
 | Browser Geolocation | Only: **Use my location** on the Plan page (one reading, sent only to reverse lookup: Photon `/reverse`, or `api/geocode.js` when Photon fails); Today's time left (sent only to OSRM, as above); `drive_log` at a driver swap or Park. Never stored anywhere else, never sent to Supabase (except `drive_log`), OpenRouter, Geoapify (except that reverse lookup) or any other service, never shared with other members | Permission |
 
@@ -171,7 +172,7 @@ Layout (desktop): top bar, day cards on the left, map in the center, copilot dra
 | Item | Status |
 |---|---|
 | Intro video, cockpit picture, glovebox clip | In progress (Gemini/Veo, prompts in project files) |
-| OpenRouter model and my own key with a credit limit | TODO |
+| OpenRouter model and my own key with a credit limit | Model: `google/gemini-3.8-flash`. Key in Vercel (Development). TODO: Production key, credit limit |
 | Stadia Maps account, domain registered | TODO |
 | Test trip: Austin, TX → Boston, MA | Have |
 
@@ -180,7 +181,7 @@ Layout (desktop): top bar, day cards on the left, map in the center, copilot dra
 | State | What it looks like |
 |---|---|
 | **Empty** (no trips) | My trips: "No trips yet. Tell the copilot where you want to go." with the Ask box. |
-| **Empty** (new trip) | Plan page: empty map of the US, day list says "Ask the copilot, or search a place to start." Copilot drawer open. |
+| **Empty** (new trip) | Plan page: empty map of the US, day list says "Ask the copilot, or search a place to start." Copilot drawer closed; the **Copilot ✦** button opens it (the Ask box on My trips opens it with the request). |
 | **Loading** | Copilot: "Planning…", Send disabled, a typing line in the chat. Routes: day cards show a loading line, map keeps the last route. Search: "Searching…" in the list. |
 | **Ideal** | Day cards with hours bars under the limit, map with the colored route, no warnings. |
 | **Over the limit / late arrival** | That day's bar is red with the warning text and **Ask copilot to fix**. Still shown, never hidden. |
@@ -228,6 +229,8 @@ Layout (desktop): top bar, day cards on the left, map in the center, copilot dra
 - Weather at arrival for each overnight town.
 - Roles (viewer-only members, owner who can remove people).
 - Photos or notes per stop, a trip journal after the trip.
+- Copilot searches real places by category (e.g. BBQ near night 2) through api/places.js and picks 3 with reasons.
+- On-the-road mode (trip progress from reached stops) comes with the Today page.
 
 ## Build order
 

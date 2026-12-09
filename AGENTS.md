@@ -43,7 +43,10 @@ js/settings.js        Trip settings panel (name, start, daily limit, drivers)
 js/addstop.js         the add-stop card in a leg's gap: Search a place / Find along the road
 js/map.js             Leaflet map, pins, route lines
 js/mapsearch.js       the map's floating Search any place box
-js/copilot.js         drawer UI, calls /api/copilot, drafts, Adopt
+js/copilot.js         drawer UI: chat, input, Draft block, draft bar, Adopt / Discard, Regenerate
+js/ask.js             the call to /api/copilot with the access token; saves a new trip first
+js/draft.js           pure logic for copilot drafts: reply → places, which days changed (no DOM, no fetch)
+js/draftview.js       builds a draft (place search, OSRM, days) and its read-only day cards
 js/today.js           Today page + geolocation
 js/log.js             Driving log page
 js/intro.js           intro video, logo timing, cockpit, glovebox
@@ -53,6 +56,8 @@ api/places.js         Geoapify Places proxy
 api/geocode.js        Geoapify geocoding proxy: Photon's fallback for search and reverse lookup
 supabase/schema.sql   every table, RLS policy, trigger and function, in one file I can run in the SQL editor
 assets/               intro video, cockpit, glovebox clip, suv-side.png
+tests/                node tests for the pure logic (plan.test.js, draft.test.js)
+vercel.json           maxDuration 60 s for api/copilot.js
 ```
 
 Keep files under about 400 lines; split by feature if one grows past that.
