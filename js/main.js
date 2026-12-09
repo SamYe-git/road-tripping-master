@@ -13,6 +13,7 @@ import { setupSettings } from './settings.js';
 import { setupCopilot, resetCopilot, tripOpened } from './copilot.js';
 import { setupInvite, showMembers } from './invite.js';
 import { el, toast, warnBox, loadingBox } from './ui.js';
+import { setupIntro, firstVisit, playIntro } from './intro/intro.js';
 
 var signinPage = document.getElementById('signin');
 var tripsPage = document.getElementById('trips');
@@ -219,6 +220,20 @@ setupCopilot({
 });
 setupAccount();
 
+// After the intro's map: My trips when signed in, otherwise the Plan page (left as it is when already there)
+setupIntro({
+  into: function () {
+    var target = currentUser() ? '#/trips' : '#/plan';
+    if (location.hash !== target) location.hash = target;
+  },
+  focus: function () {
+    var id = { plan: 'from', trips: 'tripsTitle', signin: 'signinTitle', notice: 'noticeBody' }[page];
+    if (id) document.getElementById(id).focus({ preventScroll: true });
+  }
+});
+var introBtn = document.getElementById('introBtn');
+introBtn.addEventListener('click', function () { playIntro(introBtn); });
+
 // The first call (the saved session, or none) starts the router; signing out anywhere clears the trip
 var started = false;
 onAuthChange(function (user, event) {
@@ -228,6 +243,7 @@ onAuthChange(function (user, event) {
   if (!started) {
     started = true;
     route();
+    if (!user) firstVisit(); // never for a signed-in user
     return;
   }
   if (event === 'SIGNED_OUT') {

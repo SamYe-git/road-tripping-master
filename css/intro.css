@@ -1,0 +1,66 @@
+/* The intro: overlay, Skip, hint, Start planning, odometer, touch buttons, and the drawn version. Tokens only. */
+
+.intro { position: fixed; inset: 0; z-index: 100; overflow: hidden; color: var(--snow); background: var(--ink); opacity: 1; transition: opacity 400ms var(--ease); }
+.intro:focus { outline: none; }
+.intro.leaving { opacity: 0; pointer-events: none; }
+.intro :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.intro-stage { position: absolute; inset: 0; }
+.intro-canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+.intro-loading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font-family: var(--font-data); font-size: var(--t-label); letter-spacing: .12em; text-transform: uppercase; color: var(--snow); }
+
+.intro-skip { position: absolute; top: calc(var(--space) * 2); right: calc(var(--space) * 2); min-height: 44px; padding: 0 calc(var(--space) * 2); font-family: var(--font-ui); font-size: var(--t-small); font-weight: 600; color: var(--snow); background: var(--scrim); border: 0; border-radius: var(--radius-pill); cursor: pointer; }
+.intro-skip:hover { text-decoration: underline; }
+
+/* Bottom left: the hint. Bottom centre: Start planning. Top left: the odometer. */
+.intro-hint { position: absolute; left: calc(var(--space) * 2); bottom: calc(var(--space) * 2); max-width: calc(50% - 160px); margin: 0; padding: var(--space) calc(var(--space) * 2); font-family: var(--font-ui); font-size: var(--t-small); line-height: 1.4; color: var(--snow); background: var(--scrim); border-radius: var(--radius-pill); }
+.intro-start { position: absolute; left: 50%; bottom: calc(var(--space) * 2); transform: translateX(-50%); min-height: 56px; white-space: nowrap; padding: calc(var(--space) * 2) calc(var(--space) * 3); font-size: var(--t-h2); box-shadow: var(--shadow-2); }
+.intro-odo { position: absolute; left: calc(var(--space) * 2); top: calc(var(--space) * 2); margin: 0; padding: var(--space) calc(var(--space) * 2); font-family: var(--font-data); font-size: var(--t-small); font-weight: 600; color: var(--snow); background: var(--scrim); border-radius: var(--radius-pill); }
+.intro-odo:empty { display: none; }
+@media (max-width: 900px) {
+  .intro-hint { max-width: calc(100% - var(--space) * 4); bottom: calc(var(--space) * 4 + 56px); }
+}
+
+/* Touch screens: steer bottom left, brake and gas bottom right, held down */
+.intro-pedal { position: absolute; bottom: calc(var(--space) * 2); width: 56px; height: 56px; padding: 0; font-size: var(--t-body); color: var(--ink); background: var(--paper-raised); border: 1px solid var(--line); border-radius: var(--radius); touch-action: none; user-select: none; -webkit-user-select: none; }
+.intro-pedal[aria-pressed="true"] { color: var(--snow); background: var(--suv-red); border-color: var(--suv-red); }
+.intro-pedal-left { left: calc(var(--space) * 2); }
+.intro-pedal-right { left: calc(var(--space) * 3 + 56px); }
+.intro-pedal-brake { right: calc(var(--space) * 3 + 56px); }
+.intro-pedal-gas { right: calc(var(--space) * 2); }
+
+/* Drawn version */
+.intro-drawn { display: block; width: 100%; height: 100%; }
+.intro-drawn .d-sky-top { stop-color: var(--sky); }
+.intro-drawn .d-horizon { stop-color: color-mix(in srgb, var(--sky), var(--paper) 62%); }
+.intro-drawn .d-mount-3 { fill: color-mix(in srgb, var(--pine), var(--sky) 55%); }
+.intro-drawn .d-mount-2 { fill: color-mix(in srgb, var(--pine), var(--sky) 35%); }
+.intro-drawn .d-mount-1 { fill: color-mix(in srgb, var(--pine), var(--meadow) 30%); }
+.intro-drawn .d-snow { fill: var(--snow); }
+.intro-drawn .d-meadow { fill: var(--meadow); }
+.intro-drawn .d-gravel { fill: color-mix(in srgb, var(--line), var(--asphalt) 45%); }
+.intro-drawn .d-asphalt { fill: var(--asphalt); }
+.intro-drawn .d-edge { fill: var(--snow); }
+.intro-drawn .d-center { fill: var(--focus); }
+.intro-drawn .d-pine { fill: var(--pine); }
+.intro-drawn .d-wood { fill: color-mix(in srgb, var(--asphalt), var(--focus) 35%); }
+.intro-drawn .d-board { fill: var(--paper-raised); stroke: var(--ink); stroke-width: 4; }
+.intro-drawn .d-title { font-family: var(--font-title); font-style: italic; font-weight: 700; }
+.intro-drawn .d-road { font-size: 56px; fill: var(--suv-red); }
+.intro-drawn .d-master { font-size: 34px; fill: var(--ink); }
+.intro-drawn .d-car { fill: var(--suv-red); }
+.intro-drawn .d-cabin { fill: var(--snow); }
+.intro-drawn .d-window { fill: var(--ink-soft); }
+.intro-drawn .d-tire { fill: var(--ink); }
+.intro-drawn .d-bumper { fill: var(--ink-soft); }
+.intro-drawn .d-light { fill: var(--focus); }
+.intro-drawn .d-shadow { fill: var(--ink); opacity: .35; }
+
+/* The top bar's replay button: no room for it on phones, which only get the drawn intro */
+@media (max-width: 640px) {
+  #introBtn { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro { transition: none; }
+}
