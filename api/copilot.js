@@ -11,7 +11,10 @@ const SUPABASE_KEY = 'sb_publishable_OdyGXU4sV2OkGGJaHetbeg_PY7zLFkY';
 const MAX_MESSAGE = 400;
 const HISTORY = 10;
 const MAX_TOKENS = 4000;
-const MODEL_TIMEOUT_MS = 25000;
+const REASONING_TOKENS = 2000;    // the model's thinking stops here, so the JSON always fits in MAX_TOKENS
+const MODEL_TIMEOUT_MS = 50000;   // one model call; long requests can take 30 s or more
+const BUDGET_MS = 56000;          // the whole request, under vercel.json's maxDuration of 60 s
+const MIN_RETRY_MS = 8000;        // a retry with less time left than this isn't tried
 const SUPABASE_TIMEOUT_MS = 8000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -20,9 +23,13 @@ const INSTRUCTIONS = `You are the copilot inside Road Tripping Master, a road tr
 Your job: plan and adjust this one trip. You only choose places: the town to sleep in each night and the stops along the way, each with a short reason.
 
 Rules:
-- Never state drive times, distances or arrival times as facts. The app finds every place you name and computes all drive times itself with a routing service. You may say "a long day" or "a shorter day", nothing more exact.
-- Respect the daily driving limit when choosing overnight towns, roughly, and let the app measure the real times.
-- Change only what was asked. Keep every other day exactly as it is in the current plan (same overnight town, same stops), and say in "changes" what you changed.
+- Never state drive times, distances or arrival times as facts. The app finds every place you name and computes all drive times itself with a routing service. You may say "a long day" or "a shorter day"; only when explaining why the request's limits can't all be met may you give a rough total with "about".
+- Respect the daily driving limit (or the hours per day the request asks for) when choosing overnight stops, roughly, and let the app measure the real times.
+- If the request's limits can't all be met (for example too few days for the hours per day), still return a plan. Say so plainly in "reply" and suggest the fix, for example: "That's about 14 h of driving; 5 days fits 2-3 h a day. Here's a 3-day plan at about 5 h a day instead."
+- Honor the kind of stay the request asks for (campgrounds, motels, state parks): each overnight is then a real place of that kind, named "Place, City, ST".
+- The current plan below is the only plan the trip has. Plans in your earlier messages were drafts; any that isn't in the current plan was never adopted, so plan again from the current plan (when it has no stops, make a full new plan).
+- Follow-ups edit the current plan below; they never start over. Begin from its days, change only what was asked, keep every other day exactly as it is (same overnight, same stops), and say in "changes" what you changed.
+- To end the trip earlier or somewhere else, change the days: the last day's overnight is the destination, so dropping the later days ends the trip at the new last overnight.
 - If the request is not about planning this road trip (general questions, homework, code, anything else), reply exactly "I can only help plan this road trip." with "changes": [] and "days": null.
 - If you answer a question about the trip without changing the plan, "days" is null and "changes" is [].
 - Replies are plain and short: 1 or 2 sentences, no emoji, no markdown.
@@ -37,9 +44,9 @@ Answer only with one JSON object, no other text, in this shape:
   ]
 }
 
-- "start" is "City, ST" where the trip begins, only when the trip has no start yet and you return days; otherwise null. If the request doesn't say where the trip starts and the trip has none, ask in "reply" and return "days": null.
+- "start" is "City, ST" where the trip begins, only when you return days and either the trip has no start yet or the request moves the start; otherwise null (the current start stays). If the request doesn't say where the trip starts and the trip has none, ask in "reply" and return "days": null.
 - "days" lists every day of the trip, in order, numbered from 1, or is null when the plan doesn't change.
-- "overnight" is "City, ST". The last day's "overnight" is the trip's destination.
+- "overnight" is "City, ST", or "Place, City, ST" for a kind of stay the request asks for (a campground). The last day's "overnight" is the trip's destination: repeat the current destination there unless the request changes it.
 - "stops" are the stops during that day's drive, in driving order, each "Place, City, ST" (an empty list is fine). Don't repeat the start, the overnight or the destination as a stop.
 - "reason" is one sentence.`;
 
@@ -196,14 +203,17 @@ function checkAnswer(text) {
 }
 
 // The model's text. Throws HttpError(502, 'model_unavailable') on any failure.
-async function askModel(messages, key) {
+async function askModel(messages, key, ms) {
   let response;
   try {
     response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
       method: 'POST',
       headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json', 'X-Title': 'Road Tripping Master' },
-      body: JSON.stringify({ model: MODEL, messages, response_format: { type: 'json_object' }, max_tokens: MAX_TOKENS }),
-      signal: AbortSignal.timeout(MODEL_TIMEOUT_MS)
+      body: JSON.stringify({
+        model: MODEL, messages, response_format: { type: 'json_object' },
+        max_tokens: MAX_TOKENS, reasoning: { max_tokens: REASONING_TOKENS }
+      }),
+      signal: AbortSignal.timeout(ms)
     });
   } catch {
     throw new HttpError(502, 'model_unavailable');
@@ -219,16 +229,19 @@ async function askModel(messages, key) {
   return choice && choice.message ? choice.message.content : null;
 }
 
-// The checked answer: one try, and one retry when the shape is wrong
-async function answerFor(messages, key) {
-  const first = await askModel(messages, key);
+// The checked answer: one try, and one retry when the shape is wrong, if the request still has time for it.
+// deadline: when the whole request must be done (ms since the epoch).
+async function answerFor(messages, key, deadline) {
+  const first = await askModel(messages, key, Math.min(MODEL_TIMEOUT_MS, deadline - Date.now()));
   const answer = checkAnswer(first);
   if (answer) return answer;
+  const left = deadline - Date.now();
+  if (left < MIN_RETRY_MS) throw new HttpError(502, 'bad_json');
   const retry = messages.concat(
     { role: 'assistant', content: typeof first === 'string' ? first : '' },
     { role: 'user', content: FIX_JSON }
   );
-  const second = checkAnswer(await askModel(retry, key));
+  const second = checkAnswer(await askModel(retry, key, Math.min(MODEL_TIMEOUT_MS, left)));
   if (second) return second;
   throw new HttpError(502, 'bad_json');
 }
@@ -245,6 +258,7 @@ function invalid(body) {
 }
 
 export default async function handler(req, res) {
+  const started = Date.now();
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
     return res.status(405).json({ error: 'Use POST.' });
@@ -274,7 +288,7 @@ export default async function handler(req, res) {
       ...chatHistory(messages),
       { role: 'user', content: message }
     ];
-    const answer = await answerFor(chat, key);
+    const answer = await answerFor(chat, key, started + BUDGET_MS);
 
     await saveMessages(trip.id, user.id, token, message, answer);
     return res.status(200).json({ ...answer, version: trip.version });
