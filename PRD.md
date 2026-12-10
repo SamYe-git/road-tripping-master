@@ -54,9 +54,9 @@ On a phone, a trip opens on **Today** when the trip is in progress, otherwise on
 ### 1. Intro (3D drive)
 
 - **When:** once per browser, on the first visit (`localStorage` flag `rtm.introSeen`), and never for a signed-in user. The glovebox icon in the top bar replays it. **Skip intro** (top right, always visible) or Esc goes straight to the app.
-- **My car:** a small, chunky low-poly car made of a few boxes, like a toy, built in code: red body, white roof and cabin, dark grey windows, four black block wheels that spin with the speed; the front pair turns when I steer. Flat shading, a soft shadow under it. No brand, no logo.
+- **My car:** a small, chunky low-poly car made of a few boxes, like a toy, built in code: red body, white roof and cabin, dark grey windows, four round black wheels (low-poly tires with a hub cap) that spin with the speed; the front pair turns when I steer. Flat shading, a soft shadow under it. No brand, no logo.
 - **The drive (the landing page; no score, no crashes, no fail state):**
-  - A chase camera behind and above the car, like most driving games: it follows smoothly, looks a little ahead of the car and leans a little into turns.
+  - A chase camera behind and above the car, like most driving games: it follows smoothly, looks a little ahead of the car and leans a little into turns. Dragging on the scene (mouse or one finger) swings the camera around the car, all the way round and up or down within limits; about 2 s after I let go it eases back behind the car. Start planning swings it back first.
   - ↑ or W speeds up (to cruising speed), ↓ or S brakes and then backs up slowly, ←/→ or A/D steer. With nothing pressed the car rolls to a stop. On a touch screen: on-screen ◀ ▶, gas and brake buttons.
   - The car tilts a little in turns and bounces a little over the road; more on the gravel shoulder and the grass, where it also slows down. It stays within the road and its sides.
   - Hint bar: "↑ / W gas · ↓ / S brake · ← → or A / D steer · Start planning when you're ready".

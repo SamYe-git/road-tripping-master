@@ -271,15 +271,30 @@ export function follow(value, target, rate, dt) {
 }
 
 // The chase camera's place for a car at (x, y, z) heading yaw (Three.js's rotation.y, forward is (−sin, −cos)):
-// behind and above it, looking at a point a little ahead of it
+// behind and above it, looking at a point a little ahead of it. orbit { yaw, pitch } (radians, from dragging) swings
+// it around the car at the same distance; the farther round it goes, the more it looks at the car instead of ahead.
 export var CHASE = { back: 7, up: 2.6, aimUp: 1.2, aimAhead: 5 };
+var RADIUS = Math.hypot(CHASE.back, CHASE.up - CHASE.aimUp);
+var RISE = Math.atan2(CHASE.up - CHASE.aimUp, CHASE.back);
+export var ORBIT = { perPx: 0.008, minRise: 0.05, maxRise: 1.2 };
 
-export function chaseTarget(x, y, z, yaw) {
-  var sx = Math.sin(yaw), cz = Math.cos(yaw);
+export function chaseTarget(x, y, z, yaw, orbit) {
+  var o = orbit || { yaw: 0, pitch: 0 };
+  var a = yaw + o.yaw, e = RISE + o.pitch;
+  var ahead = CHASE.aimAhead * Math.max(0, Math.cos(o.yaw));
   return {
-    x: x + sx * CHASE.back, y: y + CHASE.up, z: z + cz * CHASE.back,
-    ax: x - sx * CHASE.aimAhead, ay: y + CHASE.aimUp, az: z - cz * CHASE.aimAhead
+    x: x + Math.sin(a) * Math.cos(e) * RADIUS, y: y + CHASE.aimUp + Math.sin(e) * RADIUS, z: z + Math.cos(a) * Math.cos(e) * RADIUS,
+    ax: x - Math.sin(yaw) * ahead, ay: y + CHASE.aimUp, az: z - Math.cos(yaw) * ahead
   };
+}
+
+// Dragging by (dx, dy) pixels: sideways swings the camera all the way round (kept within −π..π, so it returns the
+// short way), up and down raise or lower it between just above the road and high over the car
+export function orbitDrag(orbit, dx, dy) {
+  var yaw = orbit.yaw - dx * ORBIT.perPx;
+  yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw));
+  var pitch = clamp(orbit.pitch + dy * ORBIT.perPx, ORBIT.minRise - RISE, ORBIT.maxRise - RISE);
+  return { yaw: yaw, pitch: pitch };
 }
 
 // The fly path into the cockpit, in the car's own space (x right, y up, −z forward): a Catmull-Rom curve from where

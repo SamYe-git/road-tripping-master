@@ -1,5 +1,5 @@
 // My car, built in code: a small, chunky low-poly car made of boxes, like a toy. Red body, white roof and
-// cabin, dark grey windows, four black block wheels that spin with the speed (the front pair steers), flat shading
+// cabin, dark grey windows, four round black wheels that spin with the speed (the front pair steers), flat shading
 // and a soft shadow. Car space: metres, x right, y up from the road, −z forward. The cabin matches sim.js's
 // EYE, REAR_WINDOW and insideCar, so the camera can fly in through the rear window.
 
@@ -50,9 +50,13 @@ export function createCar(P) {
     body.add(new THREE.Mesh(merged, mat[key]));
   });
 
-  // Wheels: a pivot that steers, a block that spins, a hub cap so the spin shows
-  var tire = new THREE.BoxGeometry(0.38, WHEEL_R * 2, WHEEL_R * 2);
-  var hub = new THREE.BoxGeometry(0.4, 0.24, 0.24);
+  // Wheels: a pivot that steers, a round low-poly tire that spins, a hub cap with a bar across it so the spin shows
+  var tire = new THREE.CylinderGeometry(WHEEL_R, WHEEL_R, 0.38, 16).rotateZ(Math.PI / 2);
+  var cap = new THREE.CylinderGeometry(0.15, 0.15, 0.4, 10).rotateZ(Math.PI / 2);
+  var bar = new THREE.BoxGeometry(0.42, 0.06, 0.3);
+  var hub = mergeGeometries([cap.toNonIndexed(), bar.toNonIndexed()]);
+  cap.dispose();
+  bar.dispose();
   var wheels = [[-1, -1.25], [1, -1.25], [-1, 1.3], [1, 1.3]].map(function (xz) {
     var pivot = new THREE.Group();
     pivot.position.set(xz[0] * 0.9, WHEEL_R, xz[1]);

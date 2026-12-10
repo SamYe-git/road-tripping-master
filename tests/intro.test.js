@@ -1,8 +1,8 @@
 // Plain tests for js/intro/sim.js. Run: node tests/intro.test.js
 
 import assert from 'node:assert/strict';
-import { createRoad, nextChunk, recycle, pointAt, newCar, stepCar, stepSpeed, stepSteer, bodyPose, follow, chaseTarget,
-  flyPath, flyPoint, insideCar, EYE, REAR_WINDOW, CHASE, CRUISE, REVERSE, CHUNK, STEPS, BEHIND, AHEAD, MAX_LAT, rng,
+import { createRoad, nextChunk, recycle, pointAt, newCar, stepCar, stepSpeed, stepSteer, bodyPose, follow, chaseTarget, orbitDrag,
+  flyPath, flyPoint, insideCar, EYE, REAR_WINDOW, CHASE, ORBIT, CRUISE, REVERSE, CHUNK, STEPS, BEHIND, AHEAD, MAX_LAT, rng,
   newTraffic, stepTraffic, TRAFFIC_MAX, TRAFFIC_MODELS, ONCOMING, LANE } from '../js/intro/sim.js';
 
 var failed = 0;
@@ -131,6 +131,22 @@ test('the chase camera eases toward its target, never past it, whatever the fram
   assert.ok(c.az < 0, 'looks ahead of the car');
   var turned = chaseTarget(0, 0, 0, Math.PI / 2);
   assert.ok(close(turned.x, CHASE.back, 1e-9) && turned.ax < 0, 'stays behind when the car turns');
+});
+
+test('dragging swings the camera around the car at the same distance, the short way back, never under the road', function () {
+  var dist = function (c) { return Math.hypot(c.x, c.y - CHASE.aimUp, c.z); };
+  var still = chaseTarget(0, 0, 0, 0, { yaw: 0, pitch: 0 });
+  assert.deepEqual(still, chaseTarget(0, 0, 0, 0), 'no drag is the plain chase camera');
+  var front = chaseTarget(0, 0, 0, 0, { yaw: Math.PI, pitch: 0 });
+  assert.ok(front.z < 0 && close(dist(front), dist(still), 1e-9), 'half way round: in front, same distance');
+  assert.ok(close(front.az, 0, 1e-9), 'from the front it looks at the car, not ahead');
+  var o = { yaw: 0, pitch: 0 };
+  for (var i = 0; i < 100; i++) o = orbitDrag(o, 20, 0);
+  assert.ok(o.yaw >= -Math.PI && o.yaw <= Math.PI, 'yaw stays within −π..π: ' + o.yaw);
+  var low = orbitDrag({ yaw: 0, pitch: 0 }, 0, -100000), high = orbitDrag({ yaw: 0, pitch: 0 }, 0, 100000);
+  assert.ok(chaseTarget(0, 0, 0, 0, low).y > CHASE.aimUp, 'never below the car');
+  assert.ok(chaseTarget(0, 0, 0, 0, high).z > 0, 'never over the top');
+  assert.ok(close(orbitDrag({ yaw: 0, pitch: 0 }, 10, 0).yaw, -10 * ORBIT.perPx, 1e-12), 'dragging right swings it the other way');
 });
 
 test('the fly path starts at the camera, passes the rear window and ends at the driver\'s eye', function () {

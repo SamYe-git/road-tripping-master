@@ -244,7 +244,7 @@ Tokens only for everything built in code, read from `css/tokens.css` at run time
 ### Motion
 
 1. The car rests on the road; it tilts a little toward the outside of a turn and bounces a little with the speed (more on gravel and grass).
-2. Keys: ↑/W gas, ↓/S brake then reverse, ←/→ or A/D steer; Enter starts; Esc skips. Wheels spin with the speed; the front pair turns with the steering.
+2. Keys: ↑/W gas, ↓/S brake then reverse, ←/→ or A/D steer; Enter starts; Esc skips. Wheels spin with the speed; the front pair turns with the steering. Dragging the scene orbits the camera around the car (cursor `grab`, `grabbing` while dragging); 2 s after release it eases back behind the car.
 3. Start planning: the car eases to a stop (up to 1.5 s), the camera flies into the cockpit (1.5 s), the glovebox lid swings open (500 ms), the folded map slides out and rises to the camera (600 ms), unfolds panel by panel (900 ms), the camera moves into it until it fills the screen (600 ms), then the 3D view fades into the app (400 ms).
 4. After the intro the renderer, geometries, textures and models are disposed.
 

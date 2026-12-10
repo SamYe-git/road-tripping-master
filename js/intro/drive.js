@@ -9,7 +9,7 @@ import { createCar } from './car.js';
 import { createCockpit, GLOVE_AT } from './cockpit.js';
 import { createModels } from './models.js';
 import { createTraffic } from './traffic.js';
-import { newCar, stepCar, noseYaw, pointAt, terrainY, follow, chaseTarget, flyPath, flyPoint, insideCar, smooth, EYE, EDGE, CRUISE } from './sim.js';
+import { newCar, stepCar, noseYaw, pointAt, terrainY, follow, chaseTarget, orbitDrag, flyPath, flyPoint, insideCar, smooth, EYE, EDGE, CRUISE } from './sim.js';
 
 var MAX_RATIO = 1.75;
 var FOV = 60, MAX_FOV = 80, COCKPIT_FOV = 70;
@@ -18,6 +18,7 @@ var FLY = 1.5;                       // seconds from behind the car to the drive
 var MAP_AT = new THREE.Vector3(0, -0.005, -0.42);   // where the map stops in front of the eye, then moves in
 var MAP_IN = -0.16;
 var MPH = 2.23694;
+var ORBIT_REST = 2;                   // seconds after a drag before the camera swings back behind the car
 // Where I look from the driver's seat: ahead and a little down, then toward the glovebox
 var AHEAD = new THREE.Vector3(EYE.x, EYE.y - 0.3, EYE.z - 1.6);
 var TO_GLOVE = new THREE.Vector3().lerpVectors(AHEAD, GLOVE_AT, 0.55);
@@ -55,6 +56,8 @@ export async function startDrive(stage, ui) {
   var phase = 'drive';      // drive → stopping → fly → glance → lid → rise → unfold → zoom → done
   var phaseT = 0, time = 0, gone = false, baseFov = FOV;
   var cam = null;           // the chase camera's eased place: position, aim and lean
+  var orbit = { yaw: 0, pitch: 0 };   // how far a drag has swung the camera around the car
+  var drag = null, sinceDrag = ORBIT_REST;
   var fly = null;           // the path into the cockpit, and where the camera looked when it started
   var mapFrom = null;
   var look = new THREE.Vector3(), v = new THREE.Vector3();
@@ -78,7 +81,31 @@ export async function startDrive(stage, ui) {
     phase = 'stopping';
     phaseT = 0;
     letGo();
+    drag = null;
   }
+
+  // Dragging on the scene (mouse or one finger) swings the camera around the car
+  function onDown(e) {
+    if (phase !== 'drive' || drag || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    canvas.setPointerCapture(e.pointerId);
+    canvas.classList.add('dragging');
+  }
+  function onMove(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    orbit = orbitDrag(orbit, e.clientX - drag.x, e.clientY - drag.y);
+    drag.x = e.clientX;
+    drag.y = e.clientY;
+  }
+  function onUp(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    drag = null;
+    sinceDrag = 0;
+    canvas.classList.remove('dragging');
+  }
+  canvas.addEventListener('pointerdown', onDown);
+  canvas.addEventListener('pointermove', onMove);
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (ev) { canvas.addEventListener(ev, onUp); });
 
   // Returns true when the key belongs to the drive (so the page doesn't scroll)
   function key(e, down) {
@@ -138,13 +165,19 @@ export async function startDrive(stage, ui) {
   }
 
   // Behind and above the car. Its direction eases after the car's (so turns swing the view smoothly), its place eases
-  // after that, quickly enough that speed doesn't stretch the distance; it leans a little into turns.
+  // after that, quickly enough that speed doesn't stretch the distance; it leans a little into turns. A drag swings it
+  // around the car; ORBIT_REST seconds after letting go (or at once after Start) it eases back behind.
   function chase(dt) {
     var g = mine.group.position, yaw = mine.group.rotation.y;
     var lean = -car.steer * Math.min(1, Math.abs(car.v) / CRUISE) * 0.05;
+    if (!drag) sinceDrag += dt;
+    if (phase === 'stopping' || (!drag && sinceDrag > ORBIT_REST)) {
+      var rate = phase === 'stopping' ? 6 : 3;
+      orbit = { yaw: follow(orbit.yaw, 0, rate, dt), pitch: follow(orbit.pitch, 0, rate, dt) };
+    }
     if (!cam) cam = Object.assign({ lean: 0, yaw: yaw }, chaseTarget(g.x, g.y, g.z, yaw));
     cam.yaw = follow(cam.yaw, yaw, 4, dt);
-    var t = chaseTarget(g.x, g.y, g.z, cam.yaw);
+    var t = chaseTarget(g.x, g.y, g.z, cam.yaw, orbit);
     ['x', 'y', 'z', 'ax', 'ay', 'az'].forEach(function (k) { cam[k] = follow(cam[k], t[k], 20, dt); });
     cam.lean = follow(cam.lean, lean, 3, dt);
     camera.position.set(cam.x, cam.y, cam.z);
@@ -155,7 +188,8 @@ export async function startDrive(stage, ui) {
   function sequence(dt) {
     phaseT += dt;
     if (phase === 'stopping') {
-      if (car.v === 0 || phaseT > 1.5) {
+      var behind = Math.abs(orbit.yaw) < 0.05 && Math.abs(orbit.pitch) < 0.05;
+      if ((car.v === 0 && behind) || phaseT > 1.5) {
         car.v = 0;
         mine.group.updateMatrixWorld(true);
         fly = {
@@ -267,6 +301,9 @@ export async function startDrive(stage, ui) {
     document.removeEventListener('visibilitychange', onVisibility);
     window.removeEventListener('resize', resize);
     window.removeEventListener('blur', letGo);
+    canvas.removeEventListener('pointerdown', onDown);
+    canvas.removeEventListener('pointermove', onMove);
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (ev) { canvas.removeEventListener(ev, onUp); });
     scene.traverse(function (o) {
       if (o.geometry) o.geometry.dispose();
       var mats = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
