@@ -67,7 +67,7 @@ async function start(holder) {
   createMap(holder);
 }
 
-function loadLeaflet() {
+export function loadLeaflet() {
   return new Promise(function (ok, fail) {
     if (window.L) { ok(window.L); return; }
     var s = document.createElement('script');

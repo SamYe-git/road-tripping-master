@@ -37,8 +37,17 @@
 .account-email { margin: 0; font-size: var(--t-small); color: var(--ink-soft); overflow-wrap: anywhere; }
 .account-menu .btn-text { margin-left: calc(var(--space) * -1.5); }
 
-/* My trips cards: route sketch, name and In progress, dates, "from → to · days", avatars */
-.trip-sketch { display: block; width: 100%; height: auto; aspect-ratio: 3 / 1; margin-bottom: var(--space); background: var(--paper-sunk); border-radius: var(--radius-sm); }
+/* My trips cards: small map (minimap.js) over the route sketch, which shows until the map is made or when it
+   fails; name and In progress, dates, "from → to · days", avatars */
+.trip-mini { position: relative; margin-bottom: var(--space); overflow: hidden; border-radius: var(--radius-sm); }
+.trip-sketch { display: block; width: 100%; height: auto; aspect-ratio: 3 / 1; background: var(--paper-sunk); border-radius: var(--radius-sm); }
+.mini-map { position: absolute; inset: 0; z-index: 0; font-family: var(--font-ui); background: var(--paper-sunk); cursor: pointer; }
+.mini-map .leaflet-base-pane { z-index: 150; opacity: .8; filter: saturate(.75); }
+.mini-map.tiles-clean .leaflet-base-pane { opacity: 1; filter: none; }
+.mini-map .leaflet-interactive { cursor: pointer; }
+.mini-pin { fill: var(--snow); stroke: var(--dc); }
+.mini-pin.end { fill: var(--ink); stroke: var(--snow); }
+.mini-credit { position: absolute; right: 2px; bottom: 2px; z-index: 1000; padding: 0 4px; font-size: var(--t-label); line-height: 1.4; color: var(--ink-soft); background: var(--paper-raised); border-radius: var(--radius-sm); pointer-events: none; }
 .trip-sketch polyline { fill: none; stroke: var(--asphalt); stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .trip-sketch circle { fill: var(--suv-red); }
 .trip-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space); }

@@ -8,6 +8,7 @@ import { userName, currentUser, nameOf } from './supabase.js';
 import { trip } from './planner.js';
 import { tripDates, inProgress, dayDate, nextFullHour, DEFAULT_LIMIT_MIN } from './plan.js';
 import { askWhenOpen } from './copilot.js';
+import { miniMap, clearMiniMaps } from './minimap.js';
 
 var grid = document.getElementById('tripGrid');
 var note = document.getElementById('tripsNote');
@@ -25,7 +26,8 @@ function newCard() {
   return a;
 }
 
-// The route as a line through its stops (no map tiles), in a 3:1 box
+// The route as a line through its stops (no map tiles), in a 3:1 box: shown until the card's small map
+// (minimap.js) is made, and instead of it when the map can't load
 function sketch(stops) {
   var ns = 'http://www.w3.org/2000/svg';
   var W = 300, H = 100, PAD = 10;
@@ -61,7 +63,7 @@ function tripCard(t) {
   a.href = '#/plan/' + t.id;
   var ok = t.stops.length > 1;
   var route = ok ? t.stops[0].name + ' → ' + t.stops[t.stops.length - 1].name : 'No stops yet';
-  if (ok) a.appendChild(sketch(t.stops));
+  if (ok) a.appendChild(miniMap(t.stops, sketch(t.stops)));
   var top = el('div', 'trip-card-top');
   top.appendChild(el('h2', null, t.name || route));
   var dates = tripDates(t);
@@ -257,6 +259,7 @@ function askBox() {
 
 export async function showTrips() {
   var mine = ++seq;
+  clearMiniMaps();
   grid.replaceChildren(newCard());
   note.replaceChildren(loadingBox('Loading your trips…'));
   note.hidden = false;

@@ -5,6 +5,7 @@ import { placeField } from './search.js';
 import { trip, routeTrip, clearTrip, addInBestGap, selectStop, nameTrip } from './planner.js';
 import { nextFullHour } from './plan.js';
 import { showTrips, offerMove } from './trips.js';
+import { clearMiniMaps } from './minimap.js';
 import { loadTrip } from './data.js';
 import { onAuthChange, currentUser } from './supabase.js';
 import { setupSignIn, showSignIn, setupAccount, showAccount } from './signin.js';
@@ -100,6 +101,7 @@ function show(next, focusEl) {
   page = next;
   signinPage.hidden = page !== 'signin';
   tripsPage.hidden = page !== 'trips';
+  if (page !== 'trips') clearMiniMaps(); // the card maps go when My trips is left
   plan.hidden = page !== 'plan' && page !== 'view';
   plan.classList.toggle('view-only', page === 'view');
   document.body.classList.toggle('viewing', page === 'view');
