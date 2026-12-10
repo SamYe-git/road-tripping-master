@@ -9,7 +9,7 @@ import { loadTrip } from './data.js';
 import { onAuthChange, currentUser } from './supabase.js';
 import { setupSignIn, showSignIn, setupAccount, showAccount } from './signin.js';
 import { createFromMemory, resetSave } from './save.js';
-import { setupMap } from './map.js';
+import { setupMap, viewTiles } from './map.js';
 import { setupSettings } from './settings.js';
 import { setupCopilot, resetCopilot, tripOpened } from './copilot.js';
 import { setupInvite, showMembers } from './invite.js';
@@ -104,6 +104,7 @@ function show(next, focusEl) {
   plan.classList.toggle('view-only', page === 'view');
   document.body.classList.toggle('viewing', page === 'view');
   viewList.hidden = page !== 'view';
+  viewTiles(page === 'view');
   notice.hidden = page !== 'notice';
   tripTitle.hidden = page !== 'plan';
   tripTools.hidden = page !== 'plan';

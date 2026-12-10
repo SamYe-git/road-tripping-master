@@ -1,23 +1,15 @@
 // The Leaflet map: tiles, the route line per day, numbered pins, click to add, and the phone's Map / List toggle
-// (Search any place is in mapsearch.js).
+// (Search any place is in mapsearch.js; the tile styles and their toggle in mapstyle.js).
 // Leaflet's script is loaded here, from a pinned CDN with its integrity hash (its CSS is linked in index.html).
 
 import { el, icon, warnBox } from './ui.js';
 import { placeAtPoint } from './search.js';
 import { searchBox, DRIVE_ERR } from './mapsearch.js';
+import { layersFor, savedStyle, addStyleToggle } from './mapstyle.js';
 
 var LEAFLET_JS = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
 var LEAFLET_SRI = 'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=';
 
-// Stamen Watercolor and a light labels layer from Stadia Maps (no key: the domain is registered with Stadia),
-// OpenStreetMap's standard tiles when Stadia fails
-var STADIA_URL = 'https://tiles.stadiamaps.com/tiles/';
-var STADIA_ATTR = '&copy; <a href="https://stadiamaps.com/" target="_blank" rel="noopener">Stadia Maps</a> ' +
-  '&copy; <a href="https://stamen.com/" target="_blank" rel="noopener">Stamen Design</a> ' +
-  '&copy; <a href="https://openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> ' +
-  '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
-var OSM_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-var OSM_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors';
 var LABEL_ZOOM = 7;        // Stays show their town from this zoom in
 var TILE_FAILS = 4;        // this many tile errors with no tile loading in between: move on to the next tiles
 
@@ -34,6 +26,8 @@ var opts = null;           // { near, add, select } from setupMap
 var stateEl = null;        // the error box over the map
 var tiles = [];
 var fails = 0;
+var style = savedStyle();  // the picked style: 'clean' or 'watercolor'
+var viewing = false;       // the shared view: always Clean
 var routeLayer = null, draftLayer = null, pinLayer = null, markers = [];
 var lines = [];            // per day: { color (1 to 7), coords: [lat, lon] points }
 var draftLine = null;      // the copilot draft's route as [lat, lon] points, or null
@@ -123,7 +117,8 @@ function createMap(holder) {
     if (popup && map.hasLayer(popup) && !holder.contains(e.target)) map.closePopup();
   });
 
-  useTiles('watercolor');
+  addStyleToggle(L, map, style, function (kind) { useTiles(style = kind); });
+  useTiles(viewing ? 'clean' : style);
   new ResizeObserver(resized).observe(holder);
   paintRoute();
   paintDraft();
@@ -131,23 +126,27 @@ function createMap(holder) {
   fit();
 }
 
+// Shows a style's tiles ('clean', 'watercolor' or 'osm'); Stadia failing moves on to OSM, OSM failing shows the error
 function useTiles(kind) {
   tiles.forEach(function (t) { map.removeLayer(t); });
   fails = 0;
-  tiles = kind === 'watercolor' ? [
-    L.tileLayer(STADIA_URL + 'stamen_watercolor/{z}/{x}/{y}.jpg', { pane: 'base', maxNativeZoom: 16, maxZoom: 18, attribution: STADIA_ATTR }),
-    L.tileLayer(STADIA_URL + 'stamen_toner_labels/{z}/{x}/{y}.png', { maxZoom: 18, opacity: 0.6 })
-  ] : [
-    L.tileLayer(OSM_URL, { pane: 'base', maxZoom: 18, attribution: OSM_ATTR })
-  ];
+  tiles = layersFor(L, kind);
+  map.getContainer().classList.toggle('tiles-clean', kind === 'clean');
   var base = tiles[0];
   base.on('tileload', function () { fails = 0; });
   base.on('tileerror', function () {
     if (tiles[0] !== base || ++fails < TILE_FAILS) return;
-    if (kind === 'watercolor') useTiles('osm');
-    else showState(function () { useTiles('watercolor'); });
+    if (kind !== 'osm') useTiles('osm');
+    else showState(function () { useTiles(viewing ? 'clean' : style); });
   });
   tiles.forEach(function (t) { t.addTo(map); });
+}
+
+// The shared view shows Clean whatever was picked (on: true), the Plan page the picked style again (false)
+export function viewTiles(on) {
+  if (on === viewing) return;
+  viewing = on;
+  if (map) useTiles(viewing ? 'clean' : style);
 }
 
 function hasSize() {

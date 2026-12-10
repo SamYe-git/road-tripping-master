@@ -29,6 +29,7 @@ Built from my Mini Project 3 (`SamYe-git/road-trip-planner`, copied in the first
 | Place search only with Photon | **Photon with a 6 s time limit, then Geoapify geocoding** through `api/geocode.js` | Photon sometimes hangs: requests stayed pending, so search and the map's click popover froze. |
 | Invite emails from `api/invite.js` through Resend | **Supabase Auth emails through Gmail SMTP:** an invite is a row in `invites` plus a Supabase Auth email that tells the person to sign up with that address; `accept_invites()` adds them at sign-in | Resend needs a verified custom domain, which I don't have. Gmail SMTP needs no domain. |
 | (not in proposal) | **Drag to reorder with pointer events**, not HTML5 drag-and-drop | HTML5 drag-and-drop doesn't work with touch, and stops must be movable on a phone. |
+| Watercolor map tiles | **Clean (Stadia Alidade Smooth) by default, watercolor optional** (a Clean / Watercolor toggle on the map) | User test: Selene found the watercolor map hard to read. |
 | (not in proposal) | **Route colored by day by cutting OSRM's one route shape at each stop** | Asking OSRM for every turn (`steps=true`) to get per-leg shapes makes a much larger response; the overview shape already passes through every stop. |
 
 ## Course requirements (checklist)
@@ -177,7 +178,7 @@ Layout (desktop): top bar, day cards on the left, map in the center, copilot dra
 | Photon `photon.komoot.io` | Search any place, reverse lookup. Each request has a 6 s time limit; after a timeout or error, Photon is skipped for 5 minutes (in memory only) | No |
 | Geoapify Geocoding | Photon's fallback when it fails or times out: autocomplete (`GET /api/geocode?q=…&lat=…&lon=…`) and reverse lookup (`GET /api/geocode?lat=…&lon=…`, plus `&by=address` for Use my location's street-first name), only from `api/geocode.js` | Key in Vercel only (same `GEOAPIFY_KEY`) |
 | Geoapify Places | Find along the road, only from `api/places.js` | Key in Vercel only |
-| Leaflet (pinned version) + map tiles | Map. Idea: Stamen Watercolor tiles from Stadia Maps (domain-authorized, no key in code) with a labels layer. TODO: test look and limits | Domain registered with Stadia |
+| Leaflet (pinned version) + map tiles | Map. Stadia Maps tiles (domain-authorized, no key in code): Alidade Smooth by default, Stamen Watercolor with a labels layer as an option; OpenStreetMap tiles as the fallback | Domain registered with Stadia |
 | OpenRouter | Copilot model `google/gemini-3.8-flash` (pinned; `google/gemini-2.5-flash` is no longer served), only from `api/copilot.js` | Key in Vercel only |
 | Supabase | Auth (email and password; codes to confirm sign up, reset a password and invite), database, Realtime. Auth emails go out through Gmail SMTP, set in the Supabase dashboard | Public anon key in the page; the Gmail app password only in the Supabase dashboard, never in the repo |
 | Browser Geolocation | Only: **Use my location** on the Plan page (one reading, sent only to reverse lookup: Photon `/reverse`, or `api/geocode.js` when Photon fails); Today's time left (sent only to OSRM, as above); `drive_log` at a driver swap or Park. Never stored anywhere else, never sent to Supabase (except `drive_log`), OpenRouter, Geoapify (except that reverse lookup) or any other service, never shared with other members | Permission |

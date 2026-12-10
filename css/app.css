@@ -137,8 +137,16 @@ input[type="datetime-local"]::-webkit-date-and-time-value { text-align: left; }
 .map-area .leaflet-control-attribution { padding: 2px var(--space); font-size: var(--t-label); color: var(--ink-soft); background: var(--paper-raised); }
 .map-area .leaflet-control-attribution a { color: var(--ink); }
 
-/* Calmer base tiles (watercolor or OSM); the labels, route and pins stay full strength */
+/* Calmer base tiles (watercolor or OSM); the labels, route and pins stay full strength. Clean has its labels in
+   the base tiles, so it stays full strength too. */
 .map-area .leaflet-base-pane { z-index: 150; opacity: .8; filter: saturate(.75); }
+.map-area .tiles-clean .leaflet-base-pane { opacity: 1; filter: none; }
+
+/* Map style toggle, top right under the search box: Clean / Watercolor */
+.map-style { display: flex; padding: 2px; background: var(--paper-raised); border-radius: var(--radius-pill); box-shadow: var(--shadow-2); }
+.map-style-btn { min-height: var(--pill-h); padding: 0 calc(var(--space) * 1.5); font: 600 var(--t-small) var(--font-ui); color: var(--ink-soft); background: transparent; border: 0; border-radius: var(--radius-pill); cursor: pointer; }
+.map-style-btn:hover { color: var(--ink); }
+.map-style-btn[aria-pressed="true"] { color: var(--snow); background: var(--ink); }
 
 /* Route: day color on a dark casing */
 .route-casing { stroke: var(--ink); stroke-opacity: .7; }
@@ -342,7 +350,8 @@ body.dragging, body.dragging * { cursor: grabbing; user-select: none; }
 .view-title:focus { outline: none; }
 .view-head .label { margin: calc(var(--space) / 2) 0 0; }
 .plan.view-only .trip-form, .plan.view-only .route, .plan.view-only .route-foot, .plan.view-only .save-state,
-.plan.view-only .draft-bar, .plan.view-only .copilot-fab, .plan.view-only .drawer, .plan.view-only .map-search { display: none; }
+.plan.view-only .draft-bar, .plan.view-only .copilot-fab, .plan.view-only .drawer, .plan.view-only .map-search,
+.plan.view-only .map-style { display: none; }
 .viewing .top-right, .viewing #introBtn { display: none; }
 
 @media (max-width: 1099px) {
@@ -363,7 +372,7 @@ body.dragging, body.dragging * { cursor: grabbing; user-select: none; }
   .toast { bottom: calc(var(--space) * 10 + env(safe-area-inset-bottom, 0px)); }
   .map-area .leaflet-bar a { width: 44px; height: 44px; line-height: 44px; }
   .btn-primary, .btn-secondary, .btn-danger { min-height: 44px; }
-  .chip, .mins-pill { min-height: var(--pill-h-phone); }
+  .chip, .mins-pill, .map-style-btn { min-height: var(--pill-h-phone); }
   .icon-btn { width: 44px; height: 44px; }
   .copilot-fab { right: calc(var(--space) * 2); bottom: calc(var(--space) * 2 + env(safe-area-inset-bottom, 0px)); z-index: 20; }
   .drawer { top: 0; z-index: 30; width: 100%; transform: translateY(100%); }

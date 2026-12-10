@@ -37,7 +37,7 @@ Covers everything in `PRD.md`. Values here are the only ones the code may use: i
 | `--focus` | `#d49b1a` | Focus outline (the gold from MP3) |
 | `--scrim` | `rgba(36,34,31,.35)` | Backdrop behind modals |
 
-**Day colors** (route line and day badge, in order, repeating after 7): `#c23a22`, `#2f6f9f`, `#a87a0e`, `#3f7d4e`, `#7a4fa0`, `#b4531c`, `#2b8a8a`. Day 3 (gold) and Day 6 (orange) are darker than MP3's so they stay visible on the warm watercolor tiles and as a pin border on `--snow`; `--focus` keeps the bright gold. On the map each day's line sits on a dark casing (see Map).
+**Day colors** (route line and day badge, in order, repeating after 7): `#c23a22`, `#2f6f9f`, `#a87a0e`, `#3f7d4e`, `#7a4fa0`, `#b4531c`, `#2b8a8a`. Day 3 (gold) and Day 6 (orange) are darker than MP3's so they stay visible on the light Clean tiles, the warm watercolor tiles and as a pin border on `--snow`; `--focus` keeps the bright gold. On the map each day's line sits on a dark casing (see Map).
 
 ### Type
 
@@ -133,8 +133,9 @@ Focus everywhere: `3px solid var(--focus)`, offset `2px`. With `prefers-reduced-
 **Activity line.** At the bottom of the day list: avatar + "Alex added Buc-ee's · 2 min ago" in 14px `--ink-soft`. A new event slides in from below (`--slow`).
 
 **Map.**
-- Tiles: Stamen Watercolor (Stadia Maps) with a light labels layer on top. Fallback if Stadia fails: OpenStreetMap standard tiles. Attribution shown as the tile providers require.
-- Calmer tiles: the base tile layer (watercolor, or the OSM fallback) is drawn at `opacity: .8` with `filter: saturate(.75)`, on its own pane only. The labels layer, route and pins are not toned down, so they sit above a quieter map.
+- Tiles: **Clean** by default: Stadia Alidade Smooth (`alidade_smooth`, retina tiles), a light map with its own town, highway and water labels. **Watercolor** is optional: Stamen Watercolor (Stadia Maps) with a light labels layer on top. Fallback if Stadia fails: OpenStreetMap standard tiles. Attribution shown as the tile providers require (Clean: Stadia Maps, OpenMapTiles, OpenStreetMap; Watercolor adds Stamen Design). The shared view always uses Clean.
+- **Map style toggle:** a pill in the map's top-right corner, under the search box: **Clean** | **Watercolor**, `--paper-raised` with `--shadow-2`; the picked one is `--snow` on `--ink`. Buttons `--pill-h` tall (`--pill-h-phone` on phones), `--font-ui` 14px 600. The choice is kept in this browser (localStorage). Hidden on the shared view.
+- Calmer tiles: Watercolor's base layer (and the OSM fallback) is drawn at `opacity: .8` with `filter: saturate(.75)`, on its own pane only. The labels layer, route and pins are not toned down, so they sit above a quieter map. Clean is drawn at full strength, since its labels are in the base tiles.
 - Route: each day a 6px line in its day color on an 11px casing in `--ink` at 70% opacity (a dark edge of 2.5px on each side), so it reads on light and warm tiles alike. All casings are drawn first, then all day lines. The selected day stays full color; other days are not dimmed. Copilot draft: 4px dashed `--sky` line, current route dimmed to 40%.
 - Pins: all pins sit in a 44px tap target and use `--shadow-pin`.
   - Stops: 34px circle, `--snow` fill, 3px border in the day color, the stop's number (as in the day list) in `--font-data` 14px 700 `--ink`.
