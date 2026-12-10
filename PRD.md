@@ -92,6 +92,7 @@ On a phone, a trip opens on **Today** when the trip is in progress, otherwise on
   - After any sign-in, `accept_invites()` adds me to the trips I was invited to.
   - **Sign out** in the account menu (and on the billboard when signed in).
 - My trips: one card per trip (name, dates, start → end, members' initials, "in progress" tag), newest first. **New trip** asks for a name or goes straight to the copilot.
+- **Delete a trip:** a **×** at the bottom right of each card opens a confirm box: "Delete this trip?", the trip's name, "This deletes its stops, driving log and chats. This can't be undone.", and when others are on it, "Alex and 1 other will lose it too." **Cancel** or **Delete trip**. Deleting removes it for every member (any member may delete, as in the `trips` policy), with its stops, members, invites, log, activity and chats; the card goes and a toast says "Deleted {name}.".
 - Signed out: the Plan page works for a trip in memory, but Save says "Sign in to save this trip". After signing in, that trip is saved to my account.
 
 ### 3. Plan page
@@ -220,6 +221,7 @@ Layout (desktop): top bar, day cards on the left, map in the center, copilot dra
 | **No results** | Search: "No places found for '…'. Try a city or address." Find along the road: "No {category} near the road." (on a road longer than 150 miles: "No {category} near the road in the first 150 miles.") Copilot place not found: that stop is flagged "Couldn't find '…'. Pick it on the map or search." |
 | **Error: copilot** | "The copilot isn't answering. You can still plan by hand." Bad JSON twice: "The copilot didn't understand. Try rewording." The plan is unchanged. |
 | **Error: route / search / places** | "Couldn't get drive times. Check your connection." with **Retry**. Search: "Search isn't working right now. Try again." (only when Photon and the fallback both fail; never left pending) The rest of the page still works. |
+| **Error: delete trip** | In the confirm box: "Couldn't delete the trip. Check your connection, then try again." The trip stays. |
 | **Error: save / live updates** | "Your change didn't save. Retry" on the change; a small "Offline, reconnecting…" tag while Realtime is down. |
 | **Draft conflict** | "Alex changed the trip since this draft. Make a new one?" with **Regenerate**. |
 | **Signed out** | Can plan in memory; Save shows "Sign in to save this trip"; My trips, Invite and Share are hidden. |

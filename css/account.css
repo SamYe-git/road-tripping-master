@@ -45,6 +45,16 @@
 .pill-live { flex: none; display: inline-flex; align-items: center; min-height: 24px; padding: 0 var(--space); font-family: var(--font-data); font-size: var(--t-label); text-transform: uppercase; letter-spacing: .12em; color: var(--snow); background: var(--suv-red); border-radius: var(--radius-pill); }
 .trip-card .avatars { margin-top: auto; padding-top: var(--space); }
 
+/* × on each trip card, bottom right (beside the card's link, not inside it), and its confirm box */
+.trip-item { position: relative; display: flex; }
+.trip-item > .trip-card { flex: 1; min-width: 0; }
+.trip-delete { position: absolute; right: var(--space); bottom: var(--space); display: grid; place-items: center; width: 44px; height: 44px; padding: 0; color: var(--ink-soft); background: transparent; border: 0; border-radius: var(--radius-pill); cursor: pointer; transition: background var(--fast) var(--ease), color var(--fast) var(--ease); }
+.trip-delete:hover { color: var(--warn); background: var(--warn-bg); }
+.confirm { display: flex; flex-direction: column; gap: calc(var(--space) * 2); }
+.confirm p { margin: 0; }
+.confirm-name { font-weight: 600; overflow-wrap: anywhere; }
+.confirm .addrow { justify-content: flex-end; }
+
 /* Move trips from this browser */
 .move-offer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space) calc(var(--space) * 2); padding: calc(var(--space) * 2); background: var(--paper-raised); border-radius: var(--radius); box-shadow: var(--shadow-1); }
 .move-offer p { flex: 1 1 240px; margin: 0; }

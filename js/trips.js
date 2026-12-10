@@ -1,10 +1,11 @@
-// The My trips page: + New trip, then a card per trip I'm a member of, last changed first. After a sign-in,
-// it offers to move the trips still saved in this browser into the account. With no trips, the Ask box
-// starts a trip and hands the request to the copilot.
+// The My trips page: + New trip, then a card per trip I'm a member of, last changed first, each with × to
+// delete it (after a confirm box). After a sign-in, it offers to move the trips still saved in this browser into
+// the account. With no trips, the Ask box starts a trip and hands the request to the copilot.
 
-import { el, icon, avatarRow, warnBox, loadingBox } from './ui.js';
-import { listTrips, localTrips, forgetLocalTrip, createTrip, addStops, logActivity } from './data.js';
-import { userName } from './supabase.js';
+import { el, icon, avatarRow, warnBox, loadingBox, modal, toast } from './ui.js';
+import { listTrips, localTrips, forgetLocalTrip, createTrip, addStops, logActivity, deleteTrip } from './data.js';
+import { userName, currentUser, nameOf } from './supabase.js';
+import { trip } from './planner.js';
 import { tripDates, inProgress, dayDate, nextFullHour, DEFAULT_LIMIT_MIN } from './plan.js';
 import { askWhenOpen } from './copilot.js';
 
@@ -53,7 +54,9 @@ function sketch(stops) {
   return svg;
 }
 
+// The card is a link to the trip; the × beside it (not inside the link) opens the confirm box
 function tripCard(t) {
+  var item = el('div', 'trip-item');
   var a = el('a', 'trip-card');
   a.href = '#/plan/' + t.id;
   var ok = t.stops.length > 1;
@@ -70,7 +73,56 @@ function tripCard(t) {
   }
   a.appendChild(el('p', null, ok ? route + ' · ' + dates.count + (dates.count === 1 ? ' day' : ' days') : route));
   if (t.members.length) a.appendChild(avatarRow(t.members));
-  return a;
+  var x = el('button', 'trip-delete');
+  x.type = 'button';
+  x.setAttribute('aria-label', 'Delete trip: ' + (t.name || route));
+  x.title = 'Delete trip';
+  x.appendChild(icon('close', 18));
+  x.addEventListener('click', function () { confirmDelete(t, t.name || route, x); });
+  item.append(a, x);
+  return item;
+}
+
+// "Delete this trip?": the trip's name, that it can't be undone, who else loses it; Cancel or Delete trip
+function confirmDelete(t, name, opener) {
+  var me = String((currentUser() || {}).email || '').toLowerCase();
+  var others = t.members.filter(function (m) { return String(m.email).toLowerCase() !== me; });
+  var body = el('div', 'confirm');
+  body.appendChild(el('p', 'confirm-name', name));
+  var text = 'This deletes its stops, driving log and chats. This can’t be undone.';
+  if (others.length) {
+    text += ' ' + nameOf(others[0].email) + (others.length > 1 ? ' and ' + (others.length - 1) + (others.length > 2 ? ' others' : ' other') : '')
+      + ' will lose it too.';
+  }
+  body.appendChild(el('p', null, text));
+  var status = el('div', 'status');
+  var row = el('div', 'addrow');
+  var cancel = el('button', 'btn-secondary', 'Cancel');
+  cancel.type = 'button';
+  var del = el('button', 'btn-danger', 'Delete trip');
+  del.type = 'button';
+  row.append(cancel, del);
+  body.append(status, row);
+  var d = modal('Delete this trip?', body, opener);
+  cancel.addEventListener('click', function () { d.close(); });
+  del.addEventListener('click', async function () {
+    status.replaceChildren();
+    del.disabled = cancel.disabled = true;
+    del.textContent = 'Deleting…';
+    try {
+      await deleteTrip(t.id);
+    } catch (e) {
+      del.disabled = cancel.disabled = false;
+      del.textContent = 'Delete trip';
+      status.replaceChildren(warnBox('Couldn’t delete the trip. Check your connection, then try again.'));
+      return;
+    }
+    if (trip.currentId === t.id) trip.currentId = null; // never shown again from memory
+    d.close();
+    toast('Deleted ' + name + '.');
+    showTrips();
+  });
+  cancel.focus();
 }
 
 // ---------- Move trips from this browser ----------

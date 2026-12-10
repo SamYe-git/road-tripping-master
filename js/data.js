@@ -117,6 +117,13 @@ export async function deleteStop(id) {
   await run(supabase.from('stops').delete().eq('id', id));
 }
 
+// Deletes the trip for every member; its stops, members, invites, log, activity and chats go with it (on delete
+// cascade). Throws when nothing was deleted (no longer a member, or already gone).
+export async function deleteTrip(id) {
+  var rows = await run(supabase.from('trips').delete().eq('id', id).select('id'));
+  if (!rows.length) throw new Error('not deleted');
+}
+
 // ---------- Activity ----------
 
 export async function logActivity(tripId, text) {

@@ -187,7 +187,7 @@ Same Plan layout without edit controls, the copilot or the top-bar buttons. The 
 ### Sign in and My trips
 
 - Sign in page: centered card on the cockpit picture (blurred, darkened 40%) with the same form as the billboard (below, Landing billboard), without the posts.
-- My trips: page title "My trips" in `--font-title` italic; cards in a grid (min 280px): a small static map of the route (Leaflet in non-interactive mode, or the route drawn as an SVG line), trip name, dates, "Austin → Boston · 4 days", avatars, an **In progress** pill in `--suv-red`. First card is **+ New trip** (dashed `--line` border).
+- My trips: page title "My trips" in `--font-title` italic; cards in a grid (min 280px): a small static map of the route (Leaflet in non-interactive mode, or the route drawn as an SVG line), trip name, dates, "Austin → Boston · 4 days", avatars, an **In progress** pill in `--suv-red`. First card is **+ New trip** (dashed `--line` border). Each trip card has a **×** at the bottom right (44px round, `close` icon 18px in `--ink-soft`; hover `--warn` on `--warn-bg`), on the avatars' row. It opens a modal like Trip settings: title "Delete this trip?", the trip name in 600, the text, then **Cancel** (secondary) and **Delete trip** (danger: `--snow` on `--warn`, hover `--warn` mixed 20% toward `--ink`), right-aligned; focus starts on Cancel.
 
 ## Intro
 

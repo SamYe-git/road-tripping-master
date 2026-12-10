@@ -25,12 +25,15 @@ button { font-family: inherit; }
 .soft { font-size: 13px; color: var(--ink-soft); }
 
 /* Buttons */
-.btn-primary, .btn-secondary { padding: 10px calc(var(--space) * 2); font: 600 15px var(--font-ui); border-radius: var(--radius-sm); cursor: pointer; transition: background var(--fast) var(--ease); }
+.btn-primary, .btn-secondary, .btn-danger { padding: 10px calc(var(--space) * 2); font: 600 15px var(--font-ui); border-radius: var(--radius-sm); cursor: pointer; transition: background var(--fast) var(--ease); }
 .btn-primary { color: var(--snow); background: var(--suv-red); border: 0; }
 .btn-primary:hover { background: var(--suv-red-dark); }
 .btn-primary:disabled { opacity: .4; cursor: not-allowed; background: var(--suv-red); }
 .btn-secondary { color: var(--pine); background: var(--paper-raised); border: 1px solid var(--line); }
 .btn-secondary:hover { background: var(--paper-sunk); }
+.btn-danger { color: var(--snow); background: var(--warn); border: 0; }
+.btn-danger:hover { background: color-mix(in srgb, var(--warn), var(--ink) 20%); }
+.btn-danger:disabled, .btn-secondary:disabled { opacity: .4; cursor: not-allowed; }
 .btn-text { min-height: 44px; padding: 0 calc(var(--space) * 1.5); font: 600 15px var(--font-ui); color: var(--ink); background: transparent; border: 0; border-radius: var(--radius-sm); cursor: pointer; }
 .btn-text:hover { text-decoration: underline; }
 .btn-text[aria-disabled="true"] { opacity: .4; cursor: not-allowed; text-decoration: none; }
@@ -349,7 +352,7 @@ body.dragging, body.dragging * { cursor: grabbing; user-select: none; }
   .route-foot { padding-bottom: calc(var(--space) * 11); } /* room for the toggle */
   .toast { bottom: calc(var(--space) * 10 + env(safe-area-inset-bottom, 0px)); }
   .map-area .leaflet-bar a { width: 44px; height: 44px; line-height: 44px; }
-  .btn-primary, .btn-secondary { min-height: 44px; }
+  .btn-primary, .btn-secondary, .btn-danger { min-height: 44px; }
   .chip, .mins-pill { min-height: var(--pill-h-phone); }
   .icon-btn { width: 44px; height: 44px; }
   .copilot-fab { right: calc(var(--space) * 2); bottom: calc(var(--space) * 2 + env(safe-area-inset-bottom, 0px)); z-index: 20; }
