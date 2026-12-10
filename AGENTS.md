@@ -27,13 +27,14 @@ Rules for any agent working on Road Tripping Master.
 index.html            one page; screens switch by hash route
 css/tokens.css        only the :root tokens from DESIGN.md
 css/app.css           all other styles, using only those tokens
-css/account.css       Sign in, account menu, avatars, My trips cards, states in place of a trip
-css/intro.css         the intro's overlay, buttons, hint bar and drawn version
-js/main.js            start-up, hash router (#/signin, #/trips, #/plan, #/plan/:id, #/trip/:id/today, #/trip/:id/log, #/share/:shareId)
-js/supabase.js        the one Supabase client, auth helpers (sendCode, verifyCode, signOut, onAuthChange, currentUser)
+css/account.css       Sign in page, the sign-in form, account menu, avatars, My trips cards, states in place of a trip
+css/intro.css         the intro's overlay, buttons, hint bar, landing billboard and drawn version
+js/main.js            start-up, hash router (#/signin, #/trips, #/plan, #/plan/:id, #/trip/:id/today, #/trip/:id/log, #/share/:shareId); the landing on the home address
+js/supabase.js        the one Supabase client, auth helpers (logIn, signUp, confirmSignUp, sendReset, setPassword, sendInvite, signOut, onAuthChange, currentUser)
 js/data.js            all reads/writes of trips, stops, members, invites, drive_log, activity; Realtime; reading old localStorage trips once to move them
 js/save.js            saves each Plan edit right away through data.js, per stop, in order; "Your change didn't save. Retry"
-js/signin.js          Sign in page (email, six code boxes) and the top bar's Sign in / avatar menu
+js/authform.js        the sign-in form, used on the billboard and the Sign in page: Log in, Sign up, Forgot password?, six code boxes, new password, Signed in as … / Drive
+js/signin.js          Sign in page (the form in a card) and the top bar's Sign in / avatar menu
 js/trips.js           My trips page: + New trip card, a card per trip from Supabase, Move trips from this browser
 js/route.js           OSRM
 js/search.js          Photon (search + reverse)
@@ -51,17 +52,18 @@ js/draft.js           pure logic for copilot drafts: reply → places, which day
 js/draftview.js       builds a draft (place search, OSRM, days) and its read-only day cards
 js/today.js           Today page + geolocation
 js/log.js             Driving log page
-js/intro/intro.js     intro flow: when it shows, Skip / Esc, the flag, focus, choosing 3D or drawn, closing into the app
-js/intro/sim.js       pure logic for the intro (no DOM, no Three.js): seeded random, road generator, chunk recycling, the car's speed and steering per frame, chase-camera follow, the fly path into the cockpit, oncoming traffic
+js/intro/intro.js     intro flow: the landing, Skip / Esc, focus, choosing 3D or drawn, sign-in → pull out → drive, closing into the app
+js/intro/billboard.js the HTML billboard over the landing: holds the sign-in form, slides away after sign-in
+js/intro/sim.js       pure logic for the intro (no DOM, no Three.js): seeded random, road generator, chunk recycling, the parking spot and the pull-out path, the car's speed and steering per frame, chase-camera follow and the side-to-chase swing, the fly path into the cockpit, oncoming traffic
 js/intro/textures.js  canvas-painted textures of the world (asphalt, grass, pines, sky, mountains, wood, signs, billboard)
-js/intro/world.js     road chunks, landscape, scenery, billboard, sky, lights
+js/intro/world.js     road chunks, landscape, scenery, the parking lot, billboard, sky, lights
 js/intro/car.js       my low-poly car, built from boxes: body, cabin, windows, wheels that spin and steer
 js/intro/cockpit.js   the vintage inside of the car: seats, door panels, dashboard and gauges, wheel, mirror, glovebox
 js/intro/models.js    loads the Kenney traffic models lazily, after the car is on screen, and clones them
 js/intro/traffic.js   oncoming cars, parked police car / tractor, roadwork cones and boxes
 js/intro/mapfold.js   the paper road atlas and its unfolding
-js/intro/drive.js     renderer, input, chase camera, the loop, Start → cockpit → glovebox → map sequence, dispose
-js/intro/drawn.js     the drawn (SVG) version of the intro
+js/intro/drive.js     renderer, input, parked side view → pull out → chase camera, the loop, Start → cockpit → glovebox → map sequence, dispose
+js/intro/drawn.js     the drawn (SVG) side view of the landing
 js/ui.js              small shared UI helpers (toasts, modals, state boxes)
 api/copilot.js        model call
 api/places.js         Geoapify Places proxy
@@ -84,7 +86,7 @@ Keep files under about 400 lines; split by feature if one grows past that.
 
 12. **Never put a secret in the repo or in front-end code.** The OpenRouter key, the Geoapify key and any Supabase service-role key exist only in Vercel environment variables and are read only inside `/api`. The Gmail SMTP app password exists only in the Supabase dashboard (Authentication → SMTP). The Supabase URL and anon key are public and may be in `js/supabase.js`.
 13. Every table has Row Level Security on, with policies exactly as in `PRD.md` → Data. Write all schema changes into `supabase/schema.sql` (I run it myself). Never turn RLS off to make something work; if a query fails because of RLS, tell me which policy is missing.
-14. `api/copilot.js` must check the caller's Supabase access token and that the caller is a member of the trip before doing anything. Inviting is done in the page: insert the `invites` row (RLS allows it only for members), then ask Supabase Auth to send a sign-in code to that address; `accept_invites()` adds the person at sign-in. No email is sent from our own code.
+14. `api/copilot.js` must check the caller's Supabase access token and that the caller is a member of the trip before doing anything. Inviting is done in the page: insert the `invites` row (RLS allows it only for members), then ask Supabase Auth to email that address (its sign-in-code email, whose template is the invite text: sign up with this email); `accept_invites()` adds the person at sign-in. Sign-in is email and password through Supabase Auth; sign up and password reset are confirmed with Supabase's emailed 6-digit codes. No email is sent from our own code.
 15. Data sources, and only these:
     - OSRM `router.project-osrm.org` (coordinates longitude first; check `code === "Ok"`)
     - Photon `photon.komoot.io` (place search and reverse lookup). Every request has a 6 s time limit; after a timeout or error, Photon is skipped for 5 minutes (in memory only).
@@ -92,7 +94,7 @@ Keep files under about 400 lines; split by feature if one grows past that.
     - Geoapify Places, only from `api/places.js` (key in Vercel only), for Find along the road. Not Overpass: its public servers are overloaded.
     - Map tiles as in `DESIGN.md`, with their attribution
     - OpenRouter, only from `api/copilot.js`
-    - Supabase (database, Realtime, and Auth emails: sign-in codes and invites, sent through Gmail SMTP set up in the Supabase dashboard)
+    - Supabase (database, Realtime, and Auth emails: sign-up and password-reset codes and invites, sent through Gmail SMTP set up in the Supabase dashboard)
     - Browser Geolocation. The live location is used only for:
       - (a) **Use my location** on the Plan page: one reading when I click it, rounded to 4 decimals and sent only to reverse lookup: Photon `/reverse`, or `api/geocode.js` (Geoapify reverse) when Photon fails.
       - (b) The Today page's time left: the current coordinates, rounded to 4 decimals, are sent only to OSRM as the route's first point, at most once every 2 minutes and only when I've moved more than 0.5 mi since the last call.

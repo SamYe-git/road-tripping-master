@@ -6,7 +6,7 @@ Covers everything in `PRD.md`. Values here are the only ones the code may use: i
 
 **A painted road-trip film, with a paper road atlas you work on.**
 
-- The intro is a small 3D drive (Three.js): a little red toy-like car seen from behind on a two-lane highway through a wide mountain meadow, warm late-morning light; Start planning flies into its vintage cockpit. The car, cockpit and land are built in code; only the passing traffic comes from Kenney's Car Kit.
+- The landing is a small 3D scene (Three.js): a little red toy-like car parked by a two-lane highway through a wide mountain meadow, seen from the side, with a roadside billboard to sign in on; warm late-morning light. After sign-in the car pulls out and I drive it from behind; Start planning flies into its vintage cockpit. The car, cockpit and land are built in code; only the passing traffic comes from Kenney's Car Kit.
 - The title type comes from film title cards: big high-contrast serif italic words placed around the frame (reference: the "Boys To Trip Wyoming" reel). That serif is used only for big moments: the logo, page titles, tonight's town on the Today page.
 - The app itself is a clean, calm tool laid on warm paper: cream surfaces, graphite text, real shadows, one red for actions. It should feel like a well-made map and notebook, not a sketch.
 - The intro's car, cockpit, road, land and sky are colored only from the tokens below, so the drive and the app feel like one world.
@@ -186,12 +186,12 @@ Same Plan layout without edit controls, the copilot or the top-bar buttons. The 
 
 ### Sign in and My trips
 
-- Sign in: centered card on the cockpit picture (blurred, darkened 40%), logo on top, email field, **Send code**, then six code boxes.
+- Sign in page: centered card on the cockpit picture (blurred, darkened 40%) with the same form as the billboard (below, Landing billboard), without the posts.
 - My trips: page title "My trips" in `--font-title` italic; cards in a grid (min 280px): a small static map of the route (Leaflet in non-interactive mode, or the route drawn as an SVG line), trip name, dates, "Austin → Boston · 4 days", avatars, an **In progress** pill in `--suv-red`. First card is **+ New trip** (dashed `--line` border).
 
 ## Intro
 
-A 3D drive in a chase view, then **Start planning** flies into the cockpit, and the glovebox map leads into the app (`PRD.md` → Intro). Three.js `0.160.0` from jsdelivr, loaded with `import()` only when the intro runs. My car and its cockpit are built from simple shapes in code; road, land, sky and scenery textures are painted on a canvas (`CanvasTexture`, sRGB, max anisotropy) with a fixed-seed random generator, so they look the same every visit; the road itself uses a new seed every visit. Only the traffic, parked cars and roadwork are Kenney's Car Kit (CC0) models from `assets/`, loaded with Three.js's `GLTFLoader`.
+A landing with my car parked by the road in a side view and the sign-in billboard, then a 3D drive in a chase view, then **Start planning** flies into the cockpit, and the glovebox map leads into the app (`PRD.md` → Intro). Three.js `0.160.0` from jsdelivr, loaded with `import()` only when the intro runs. My car and its cockpit are built from simple shapes in code; road, land, sky and scenery textures are painted on a canvas (`CanvasTexture`, sRGB, max anisotropy) with a fixed-seed random generator, so they look the same every visit; the road itself uses a new seed every visit. Only the traffic, parked cars and roadwork are Kenney's Car Kit (CC0) models from `assets/`, loaded with Three.js's `GLTFLoader`.
 
 ### Scene colors
 
@@ -213,6 +213,7 @@ Tokens only for everything built in code, read from `css/tokens.css` at run time
 | Farmhouse | walls `--suv-red-dark`, trim `--paper`, roof `--asphalt` |
 | Gas station | `--paper`, `--suv-red` stripe, `--asphalt` |
 | Road signs, mile markers | `--pine` with `--snow` text, `--font-ui` 600 (markers `--font-data`) |
+| Parking lot | asphalt `--asphalt` mixed toward `--line`, space lines `--snow`, curb `--line`, wheel stop `--paper` |
 | Billboard | `--paper-raised`, "Road" in `--suv-red`, "Tripping Master" in `--ink`, `--font-title` italic 700 (painted after `document.fonts.ready`) |
 | My car (outside) | body `--suv-red`, roof and cabin `--snow`, windows `--ink-soft`, wheels `--ink`, lights `--focus`; flat shading |
 | Shadows under the cars | a soft oval of `--ink` |
@@ -222,6 +223,8 @@ Tokens only for everything built in code, read from `css/tokens.css` at run time
 
 ### Camera
 
+- **Landing (parked):** to the side of the car, about 9 m from it at 1.5 m height, looking across it toward the road, so the car fills about the left third of the screen with its nose pointing right and the billboard's place on the right shows road and meadow. 40° vertical field of view (wider on narrow windows, as below). Still; dragging does nothing yet.
+- **Pulling out (about 3 s):** the camera eases from the side view to the chase position behind the car while the car drives out of the lot; both use the same smooth ease-in-out, so they arrive together.
 - **Driving:** behind and above the car (about 7 m back, 2.6 m up), looking at a point a little ahead of it. It follows with a smooth lag (position and direction eased toward their targets every frame) and leans a little into turns (a slight roll toward the inside). 60° vertical field of view; narrower windows widen it (up to 80°) so the road ahead stays in sight.
 - **Into the cockpit (1.5 s):** a smooth curve from the chase position, down to just behind the car, through the rear window, to the driver's eye. The outside of the car is hidden once the camera is inside; the cockpit is shown from then on. Field of view eases to 70°.
 - ACES filmic tone mapping, sRGB output. Pixel ratio at most 1.75, lowered when frames get slow; the loop pauses when the tab is hidden.
@@ -232,17 +235,28 @@ Tokens only for everything built in code, read from `css/tokens.css` at run time
 - **Loading:** after my car is on screen; the drive never waits for them; until they arrive the road is simply quiet.
 - **Reuse:** one loaded copy per model, shown as clones (shared geometry and one shared material). At most 8 oncoming cars at once, recycled when they're behind me, like the road chunks.
 
+### Landing billboard
+
+- **Place:** the right side of the screen, vertically centered on the horizon, 360px wide (on windows narrower than 900px: 320px); two posts under it, 16px wide, `--asphalt` mixed with `--focus` (the fence wood), reaching to the bottom of the screen.
+- **Panel:** `--paper-raised`, `--radius`, `--shadow-2`, a 6px `--suv-red` band along the top edge, padding `calc(var(--space) * 3)`.
+- **Inside, top to bottom:** the logo in `--font-title` italic 700 32px ("Road" in `--suv-red`, "Tripping Master" in `--ink`); labels **Email** and **Password** in `--t-label` `--ink-soft`; inputs as in the app (44px tall); **Log in** a full-width primary button; **Sign up** a full-width secondary button; **Forgot password?** a text link in `--t-small`. Errors in `--warn` `--t-small` under the button they belong to.
+- **Code step:** "We sent a code to sam@…" in `--t-small`, six code boxes (as on the old Sign in page), **Verify** (primary), **Send a new code** (text link, after a 30 s countdown), **Back** (text link). The reset step adds **New password** and the button reads **Set password**.
+- **Signed in:** "Signed in as" in `--t-label`, the email in `--font-ui` 600, **Drive** (primary, full width), "Not you? **Sign out**" in `--t-small`.
+- **Leaving:** slides right off the screen, 400 ms `--ease` (instant with reduced motion).
+
 ### Layout (on top of the 3D view)
 
 - **Skip intro**: text button, top right, always visible, `--snow` on a `--scrim` pill.
 - **Top left**: the odometer, "0012.3 MI", `--font-data` 600 `--t-small`, `--snow` on a `--scrim` pill.
-- **Bottom center**: **Start planning**, a big primary button (56px tall, `--t-h2` text, `--shadow-2`), always visible.
+- **Bottom center**: **Start planning**, a big primary button (56px tall, `--t-h2` text, `--shadow-2`), always visible once the car is on the road.
 - **Bottom left**: the hint, `--scrim` pill, `--snow` text 14px, `--font-ui`: "↑ / W gas · ↓ / S brake · ← → or A / D steer · Start planning when you're ready". On narrow windows it wraps above the Start button.
+- The odometer, hint and Start planning fade in (`--slow`) when the car is straight in its lane; the touch buttons appear then too.
 - **Touch screens only** (any coarse pointer): ◀ ▶ at the bottom left, brake and gas at the bottom right, 56px square, `--paper-raised` with `--ink` icons, `--radius`; pressed: `--suv-red` with `--snow`. The hint is hidden there.
 - While Three.js loads: `--ink` background with "Starting the engine…" in `--t-label` `--snow`.
 
 ### Motion
 
+0. Landing: the car stands parked, wheels straight; only the clouds and passing cars move. After sign-in: the billboard slides away (400 ms), then the car drives forward out of its space and curves onto the right-hand lane (about 3 s, ease in and out; it speeds up to a slow cruise, the front wheels turn into the curve and straighten), while the camera swings behind it.
 1. The car rests on the road; it tilts a little toward the outside of a turn and bounces a little with the speed (more on gravel and grass).
 2. Keys: ↑/W gas, ↓/S brake then reverse, ←/→ or A/D steer; Enter starts; Esc skips. Wheels spin with the speed; the front pair turns with the steering. Dragging the scene orbits the camera around the car (cursor `grab`, `grabbing` while dragging); 2 s after release it eases back behind the car.
 3. Start planning: the car eases to a stop (up to 1.5 s), the camera flies into the cockpit (1.5 s), the glovebox lid swings open (500 ms), the folded map slides out and rises to the camera (600 ms), unfolds panel by panel (900 ms), the camera moves into it until it fills the screen (600 ms), then the 3D view fades into the app (400 ms).
@@ -250,4 +264,4 @@ Tokens only for everything built in code, read from `css/tokens.css` at run time
 
 ### Drawn version
 
-For phones (≤ 640px), reduced motion, no WebGL, or when Three.js fails (test switch: `?nowebgl`). An inline SVG in the same token colors: sky, mountains, meadow, the road, the billboard with the logo, and my little red car from behind on the road (red body, white cabin, dark windows, black wheels). The billboard, road and car sit in the middle band, so a portrait phone shows them. The big primary **Start planning** button below the car (56px tall, `--t-h2` text, `--shadow-2`); it fades into the app (400 ms; instant with reduced motion). Skip intro and Esc work the same.
+For phones (≤ 640px), reduced motion, no WebGL, or when Three.js fails (test switch: `?nowebgl`). An inline SVG side view in the same token colors: sky, mountains, meadow, the road across the picture, a parking lot in front of it, and my little red car parked in it, seen from the side with its nose pointing right (red body, white cabin, dark windows, round black wheels). On the right, the same HTML billboard as the 3D landing. On windows ≤ 640px the drawing fills the top of the screen and the billboard comes under it, full width minus `calc(var(--space) * 2)` each side, and the intro scrolls. After signing in (or Drive) the billboard holds the big primary **Start planning** button (56px tall, `--t-h2` text, `--shadow-2`); it fades into the app (400 ms; instant with reduced motion). Skip intro and Esc work the same.
