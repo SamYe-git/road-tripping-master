@@ -9,7 +9,7 @@ import { dayColor, dayCard, fillDay, summary, legLine, minutesField, leaveOnFiel
 import { saveStops, saveStop, saveTrip } from './save.js';
 import { currentUser } from './supabase.js';
 import { drawRoute, fitRoute, fitDay, drawPins, selectPin, clearMap } from './map.js';
-import { draftList } from './draftview.js';
+import { readOnlyDays } from './draftview.js';
 
 // The whole trip lives here, shaped like the Supabase tables (trips, stops). Change it, then call render().
 // Every change is saved through save.js as it happens.
@@ -376,7 +376,7 @@ function render() {
   nameTrip();
   saveBtn.hidden = !!currentUser() || list.length < 2;
   if (draft) {
-    routeEl.appendChild(draftList(draft, trip.daily_limit_min));
+    routeEl.appendChild(readOnlyDays(draft, trip.daily_limit_min));
     routeLink.hidden = true;
     return;
   }

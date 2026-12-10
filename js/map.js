@@ -49,7 +49,7 @@ var popWasOpen = false;
 
 // Builds the map area. o.near() gives the point to rank searches around (or null);
 // o.add(place) adds a picked place to the trip and rejects when drive times can't be had;
-// o.select(i) highlights stop i's row when its pin is clicked.
+// o.select(i) highlights stop i's row when its pin is clicked; o.locked() is true on the view link (no click to add).
 export function setupMap(o) {
   opts = o;
   var area = document.getElementById('mapArea');
@@ -114,7 +114,7 @@ function createMap(holder) {
   pinLayer = L.layerGroup().addTo(map);
 
   map.on('preclick', function () { popWasOpen = !!popup && map.hasLayer(popup); });
-  map.on('click', function (e) { if (!popWasOpen) openPopover(e.latlng); }); // a click while it's open only closes it
+  map.on('click', function (e) { if (!popWasOpen && !opts.locked()) openPopover(e.latlng); }); // a click while it's open only closes it
   map.on('popupclose', function () { popSeq++; });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && popup && map.hasLayer(popup)) map.closePopup();

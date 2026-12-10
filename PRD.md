@@ -99,7 +99,7 @@ On a phone, a trip opens on **Today** when the trip is in progress, otherwise on
 
 Layout (desktop): top bar, day cards on the left, map in the center, copilot drawer on the right (closed by default).
 
-- **Top bar:** small logo + glovebox icon, trip name (click to rename), members' initials, **Invite**, **Share view link**, **Driving log**, **Today**.
+- **Top bar:** small logo + glovebox icon, trip name (click to rename), members' initials, **Invite** (its panel also holds **Share view link**), **Driving log**, **Today**.
 - **Trip settings** (in a small panel from the trip name): start date and time, daily driving limit (1 to 14 h, default 8), drivers' names.
 - **Day cards** (kept from MP3's stop/leg logic, now grouped by day):
   - A day ends at a **Stay** stop (overnight). The Stay's **Leave on** starts the next day. Other stops (gas, food, sights), labeled **Stop**, have a time here.

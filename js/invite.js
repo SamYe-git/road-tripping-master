@@ -1,12 +1,14 @@
 // Inviting and the trip's members: the avatars in the top bar, and the Invite modal (email, Send invite, the
-// member list with "Joined" or "Invited · Cancel"). Inviting adds an invites row (RLS: members only), then asks
-// Supabase Auth to email that address (its sign-in-code email, whose template says: sign up with this email);
-// accept_invites() adds the person when they sign in with it. No email is sent from our own code.
+// member list with "Joined" or "Invited · Cancel", then Share view link from share.js). Inviting adds an
+// invites row (RLS: members only), then asks Supabase Auth to email that address (its sign-in-code email, whose
+// template says: sign up with this email); accept_invites() adds the person when they sign in with it. No email
+// is sent from our own code.
 
 import { el, avatar, avatarRow, warnBox, toast, modal } from './ui.js';
 import { listMembers, listInvites, addInvite, cancelInvite, logActivity } from './data.js';
 import { sendInvite, userName } from './supabase.js';
 import { trip } from './planner.js';
+import { sharePanel } from './share.js';
 
 var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 var SEND_ERR = 'Couldn’t send the invite. Check your connection, then try again.';
@@ -66,6 +68,7 @@ function openInvite() {
   body.appendChild(form);
   body.appendChild(status);
   body.appendChild(list);
+  body.appendChild(sharePanel(id));
 
   function showErr(text) {
     err.textContent = text || '';

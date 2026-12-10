@@ -335,6 +335,16 @@ body.dragging, body.dragging * { cursor: grabbing; user-select: none; }
 .draft-line { stroke: var(--sky); }
 .drafting .route-line, .drafting .route-casing { opacity: .4; }
 
+/* Shared view: the Plan layout read only, without the form, edit controls, copilot or top-bar buttons */
+.view-list { display: flex; flex-direction: column; gap: calc(var(--space) * 2); padding: calc(var(--space) * 3) calc(var(--space) * 2); }
+.view-list[hidden] { display: none; }
+.view-title { margin: 0; overflow-wrap: anywhere; }
+.view-title:focus { outline: none; }
+.view-head .label { margin: calc(var(--space) / 2) 0 0; }
+.plan.view-only .trip-form, .plan.view-only .route, .plan.view-only .route-foot, .plan.view-only .save-state,
+.plan.view-only .draft-bar, .plan.view-only .copilot-fab, .plan.view-only .drawer, .plan.view-only .map-search { display: none; }
+.viewing .top-right, .viewing #introBtn { display: none; }
+
 @media (max-width: 1099px) {
   .plan { grid-template-columns: 320px 1fr; }
 }
@@ -349,7 +359,7 @@ body.dragging, body.dragging * { cursor: grabbing; user-select: none; }
   .plan.show-map .map-area { display: block; position: fixed; inset: var(--topbar-h) 0 0 0; }
   .plan.show-map .leaflet-bottom { bottom: calc(var(--space) * 8 + env(safe-area-inset-bottom, 0px)); } /* attribution above the toggle */
   .map-toggle { display: inline-flex; align-items: center; position: fixed; left: 50%; bottom: calc(var(--space) * 2 + env(safe-area-inset-bottom, 0px)); z-index: 20; border-radius: var(--radius-pill); box-shadow: var(--shadow-2); transform: translateX(-50%); }
-  .route-foot { padding-bottom: calc(var(--space) * 11); } /* room for the toggle */
+  .route-foot, .view-list { padding-bottom: calc(var(--space) * 11); } /* room for the toggle */
   .toast { bottom: calc(var(--space) * 10 + env(safe-area-inset-bottom, 0px)); }
   .map-area .leaflet-bar a { width: 44px; height: 44px; line-height: 44px; }
   .btn-primary, .btn-secondary, .btn-danger { min-height: 44px; }

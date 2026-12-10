@@ -1,4 +1,5 @@
-// Start-up and the hash router: #/signin, #/trips (My trips), #/plan (a new trip), #/plan/:id (a saved trip)
+// Start-up and the hash router: #/signin, #/trips (My trips), #/plan (a new trip), #/plan/:id (a saved trip),
+// #/share/:shareId (a view link, read only, no sign-in)
 
 import { placeField } from './search.js';
 import { trip, routeTrip, clearTrip, addInBestGap, selectStop, nameTrip } from './planner.js';
@@ -14,6 +15,8 @@ import { setupCopilot, resetCopilot, tripOpened } from './copilot.js';
 import { setupInvite, showMembers } from './invite.js';
 import { el, toast, warnBox, loadingBox } from './ui.js';
 import { setupIntro, playIntro } from './intro/intro.js';
+import { tripIdOf, shareIdOf } from './hashroute.js';
+import { openShared } from './view.js';
 
 // The address the page opened at, before the router rewrites it: the home address (none, #/, #/plan or #/trips)
 // opens on the landing, signed in or not; a link to a trip, Today, the log, Sign in or a shared view does not
@@ -23,6 +26,7 @@ var openedHome = HOME.indexOf(location.hash) !== -1;
 var signinPage = document.getElementById('signin');
 var tripsPage = document.getElementById('trips');
 var plan = document.getElementById('plan');
+var viewList = document.getElementById('viewList');
 var notice = document.getElementById('notice');
 var noticeBody = document.getElementById('noticeBody');
 var myTripsBtn = document.getElementById('myTrips');
@@ -62,7 +66,7 @@ async function addFromMap(place) {
   return addInBestGap(place, [start.picked, dest.picked]);
 }
 
-setupMap({ near: mapNear, add: addFromMap, select: selectStop });
+setupMap({ near: mapNear, add: addFromMap, select: selectStop, locked: function () { return page === 'view'; } });
 setupSettings();
 
 // Clears the Plan page for a new trip. The trip that was there stays saved (or, signed out, is gone).
@@ -96,7 +100,10 @@ function show(next, focusEl) {
   page = next;
   signinPage.hidden = page !== 'signin';
   tripsPage.hidden = page !== 'trips';
-  plan.hidden = page !== 'plan';
+  plan.hidden = page !== 'plan' && page !== 'view';
+  plan.classList.toggle('view-only', page === 'view');
+  document.body.classList.toggle('viewing', page === 'view');
+  viewList.hidden = page !== 'view';
   notice.hidden = page !== 'notice';
   tripTitle.hidden = page !== 'plan';
   tripTools.hidden = page !== 'plan';
@@ -158,7 +165,8 @@ async function openTrip(id) {
 
 function route() {
   var h = location.hash;
-  var m = /^#\/plan\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/.exec(h);
+  var tripId = tripIdOf(h);
+  var shareId = shareIdOf(h);
   var user = currentUser();
   openSeq++;
   if (h === '#/signin') {
@@ -176,12 +184,21 @@ function route() {
   } else if (h === '#/plan') {
     if (page !== 'signin') newTrip(); // Back from Sign in keeps the trip planned while signed out
     show('plan', document.getElementById('from'));
-  } else if (m) {
+  } else if (tripId) {
     if (!user) {
       afterSignIn = h;
       return go('#/signin');
     }
-    openTrip(m[1]);
+    openTrip(tripId);
+  } else if (shareId) {
+    // Signed in or not; the trip that was on the Plan page stays saved (or, signed out, is gone)
+    newTrip();
+    var mine = openSeq;
+    openShared(shareId, {
+      notice: showNotice,
+      show: function (focusEl) { show('view', focusEl); },
+      current: function () { return mine === openSeq; }
+    });
   } else {
     // No route or an unknown one: My trips when signed in, otherwise an empty Plan page
     history.replaceState(null, '', user ? '#/trips' : '#/plan');

@@ -124,6 +124,32 @@ export async function deleteTrip(id) {
   if (!rows.length) throw new Error('not deleted');
 }
 
+// ---------- View link ----------
+
+// The trip's view link: { share_id, is_shared }, or null when I can't read it
+export async function getShare(tripId) {
+  return run(supabase.from('trips').select('share_id, is_shared').eq('id', tripId).maybeSingle());
+}
+
+// Changes the view link (fields: { is_shared } or a new { share_id }); returns { share_id, is_shared } as saved.
+// Throws when nothing changed (no longer a member).
+export async function updateShare(tripId, fields) {
+  var rows = await run(supabase.from('trips').update(fields).eq('id', tripId).select('share_id, is_shared'));
+  if (!rows.length) throw new Error('not changed');
+  return rows[0];
+}
+
+// The trip behind a view link, signed in or not: { name, start_at, daily_limit_min, stops }, or null when the
+// link is off or unknown (get_shared_trip, a security definer function: no emails, ids or chats)
+export async function getSharedTrip(shareId) {
+  var r = await run(supabase.rpc('get_shared_trip', { p_share_id: shareId }));
+  if (!r || !r.trip) return null;
+  return {
+    name: r.trip.name, start_at: toLocal(r.trip.start_at), daily_limit_min: r.trip.daily_limit_min || DEFAULT_LIMIT_MIN,
+    stops: (r.stops || []).map(fromStop)
+  };
+}
+
 // ---------- Activity ----------
 
 export async function logActivity(tripId, text) {

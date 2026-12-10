@@ -51,8 +51,9 @@ export function dayCard(day, onShow, draft) {
 }
 
 // The date, then the hours bar against the limit (all bars share one scale, so days compare) and the
-// day's warnings; a loading line while the drive times aren't known yet
-export function fillDay(c, day, limit, scale) {
+// day's warnings; a loading line while the drive times aren't known yet. viewOnly: the warnings have no
+// Ask copilot to fix (the view link).
+export function fillDay(c, day, limit, scale, viewOnly) {
   c.date.textContent = day.date != null ? dayDate(day.date) : '';
   if (day.driveMinutes == null) {
     var box = el('div', 'loading-box');
@@ -70,14 +71,14 @@ export function fillDay(c, day, limit, scale) {
   var n = 'Day ' + (day.index + 1);
   if (over) {
     c.meter.appendChild(warning(hm(over.minutes) + ' · over your ' + hm(over.limit) + ' limit', 'over',
-      n + ' is over my ' + hm(over.limit) + ' limit. Fix it.'));
+      viewOnly ? null : n + ' is over my ' + hm(over.limit) + ' limit. Fix it.'));
   } else {
     c.meter.appendChild(el('p', 'hours-label', hm(day.driveMinutes) + ' of ' + hm(limit)));
   }
   if (late) {
     var at = clock(new Date(late.at), new Date(day.date));
     c.meter.appendChild(warning('Arrives at ' + at + '. Consider stopping earlier.', null,
-      n + ' arrives too late (' + at + '). Fix it.'));
+      viewOnly ? null : n + ' arrives too late (' + at + '). Fix it.'));
   }
 }
 
@@ -94,10 +95,11 @@ function hoursBar(min, limit, scale) {
   return bar;
 }
 
-// A warning with Ask copilot to fix, which opens the copilot with ask filled in
+// A warning with Ask copilot to fix, which opens the copilot with ask filled in (no button when ask is null)
 function warning(text, cls, ask) {
   var box = el('div', 'day-warn');
   box.appendChild(el('p', cls, text));
+  if (ask == null) return box;
   var b = el('button', 'btn-text', 'Ask copilot to fix');
   b.type = 'button';
   b.addEventListener('click', function () { if (askFix) askFix(ask, b); });

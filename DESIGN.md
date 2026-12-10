@@ -90,7 +90,7 @@ Focus everywhere: `3px solid var(--focus)`, offset `2px`. With `prefers-reduced-
 
 ```
 ┌───────────────────────────────────────────────────────────────────────────┐
-│ [logo][glovebox]   Texas → Boston ✎        (S)(A)(+)  Invite  Share  Log  Today │  top bar
+│ [logo][glovebox]   Texas → Boston ✎        (S)(A)(+)  Invite  Log  Today        │  top bar
 ├───────────────┬───────────────────────────────────────────────────────────┤
 │ Fri Dec 18    │   [ Search any place…                         ]           │
 │ DAY 1  ●      │                                                           │
@@ -154,9 +154,9 @@ Focus everywhere: `3px solid var(--focus)`, offset `2px`. With `prefers-reduced-
 - Input: textarea (grows to 4 lines), Send button. Count "120 / 400" appears past 300 characters. While waiting: Send disabled, a three-dot typing line.
 - On a phone the drawer is a full-screen sheet from the bottom.
 
-**Modals and popovers** (Invite, Share, Trip settings): `--paper-raised`, `--radius` 10px, `--shadow-2`, max 440px wide, 24px padding, title in `--font-ui` 20px 600. Backdrop `--scrim`. Esc closes; focus is trapped inside and returns to the button that opened it.
+**Modals and popovers** (Invite with Share view link, Trip settings): `--paper-raised`, `--radius` 10px, `--shadow-2`, max 440px wide, 24px padding, title in `--font-ui` 20px 600. Backdrop `--scrim`. Esc closes; focus is trapped inside and returns to the button that opened it.
 - Invite: email input + **Send invite**; below, the member list (avatar, email, "Joined" or "Invited · Cancel").
-- Share: a toggle "View link on", the link in a read-only field with **Copy**, **New link**.
+- Share view link: a section at the bottom of the Invite modal: a toggle "View link on", the link in a read-only field with **Copy**, **New link**.
 
 **Messages and states.**
 - Inline errors and empty states use `--font-ui` 15px; empty states get a small line illustration and one action button.

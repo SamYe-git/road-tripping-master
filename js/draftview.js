@@ -1,5 +1,5 @@
 // Copilot drafts on the page: building one from an answer (place search, then the OSRM route and days), and
-// the draft's day cards shown in the day list while it is open (read only: Adopt or Discard to go on).
+// read-only day cards: the draft's while it is open (Adopt or Discard to go on), and the view link's trip.
 // Drive times come only from OSRM, never from the model.
 
 import { el, icon } from './ui.js';
@@ -103,9 +103,10 @@ function legRow(l) {
   return leg;
 }
 
-// The draft's summary and day cards: changed days outlined with a Draft pill, days over the limit in red
-// as usual. limit: the trip's daily limit in minutes.
-export function draftList(draft, limit) {
+// Read-only summary and day cards for draft ({ stops, legs, total, days, changed }): changed days outlined with
+// a Draft pill, days over the limit in red as usual. limit: the trip's daily limit in minutes. viewOnly: the
+// view link's trip (no Ask copilot to fix).
+export function readOnlyDays(draft, limit, viewOnly) {
   var box = el('div', 'draft-list');
   if (!draft.days) return box;
   box.appendChild(summary(draft.total));
@@ -113,7 +114,7 @@ export function draftList(draft, limit) {
   draft.days.forEach(function (d) {
     var coords = [].concat.apply([], d.legs.map(function (k) { return draft.legs[k].shape; }));
     var c = dayCard(d, function () { fitLine(coords); }, draft.changed.indexOf(d.index) > -1);
-    fillDay(c, d, limit, scale);
+    fillDay(c, d, limit, scale, viewOnly);
     var start = d.date != null ? new Date(d.date) : null;
     d.stops.forEach(function (x) {
       if (x.i > 0) c.body.appendChild(legRow(draft.legs[x.i - 1]));

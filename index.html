@@ -80,6 +80,8 @@
     <!-- The Plan page: trip form and day cards on the left, map on the right (on a phone, the Map button swaps them) -->
     <section class="plan" id="plan" aria-label="Plan" hidden>
       <div class="daylist">
+        <!-- Shared view (js/view.js): the trip's name and its read-only day cards -->
+        <div class="view-list" id="viewList" hidden></div>
         <form class="trip-form" id="tripForm" novalidate>
           <div class="field">
             <label class="label" for="from">Start</label>
