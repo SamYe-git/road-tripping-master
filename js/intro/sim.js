@@ -1,6 +1,6 @@
 // Pure logic for the 3D intro (no DOM, no Three.js): seeded random numbers, the endless road generator,
-// chunk recycling, the car's speed, steering and body per frame, the chase camera's follow, the fly path into the
-// cockpit, and the oncoming traffic.
+// chunk recycling, the parking lot and the pull-out path, the car's speed, steering and body per frame, the chase
+// camera's follow and the side-to-chase swing, the fly path into the cockpit, and the oncoming traffic.
 // Tested by tests/intro.test.js.
 
 export var SEG = 4;                 // metres between road samples
@@ -134,14 +134,17 @@ function scenery(road, c) {
     keep.push({ at: gas.at, side: 1, d: gas.d, r: 18 });
   }
 
+  if (road.count === 0) props.push({ type: 'lot' });   // the parking lot of the landing, on the right
+
   var n = c.kind === 'forest' ? 36 + Math.floor(r() * 20) : 3 + Math.floor(r() * 6);
   var near = c.kind === 'forest' ? 11 : 24;
   for (var i = 0; i < n; i++) {
     var t = { type: 'tree', side: r() < 0.5 ? -1 : 1, at: r() * CHUNK, d: between(r, near, FAR - 10), scale: between(r, 0.7, 1.35) };
     if (!keep.some(function (k) { return k.side === t.side && Math.hypot(k.at - t.at, k.d - t.d) < k.r + 4; })) props.push(t);
   }
-  if (r() < 0.35) props.push({ type: 'fence', side: r() < 0.5 ? -1 : 1, d: 8.6 });
-  if (r() < 0.3) {
+  var fence = r() < 0.35, fenceSide = r() < 0.5 ? -1 : 1;
+  if (fence && !(road.count === 0 && fenceSide === 1)) props.push({ type: 'fence', side: fenceSide, d: 8.6 });
+  if (r() < 0.3 && road.count > 0) {
     var at = between(r, 10, 110);
     props.push({ type: 'mile', side: 1, at: at, d: 6.3, text: String(road.firstMile + Math.floor((c.s0 + at) / MILE)) });
   }
@@ -190,6 +193,47 @@ export function terrainY(roadY, d) {
   var t = smooth(clamp((d - EDGE) / (FAR - EDGE), 0, 1));
   var ditch = d < 12 ? -0.45 * Math.sin(Math.PI * (d - EDGE) / (12 - EDGE)) : 0;
   return roadY * (1 - t) - 0.04 + ditch;
+}
+
+// ---------- The parking lot and pulling out ----------
+
+// The lot beside the first chunk, which is always straight: from s0 to s1 along the road, from the shoulder's
+// end (d0) to the curb (d1) on the right. The car stands parallel to the road, nose forward, in the space at PARK.
+export var LOT = { s0: 12, s1: 52, d0: EDGE, d1: 16 };
+export var PARK = { s: 30, lat: 11 };
+export var STALLS = [19, 26, 34, 41, 48];   // the lines between the spaces, s along the road
+export var PULL = { time: 3, dist: 40 };     // seconds and metres from the space to straight in the lane
+
+export function inLot(s, lat) {
+  return s >= LOT.s0 && s <= LOT.s1 && lat >= LOT.d0 && lat <= LOT.d1;
+}
+
+// Ease with no speed, acceleration or jerk at the ends: the curve and the camera start and stop without a jolt
+export function smoother(t) { return t * t * t * (t * (t * 6 - 15) + 10); }
+
+// Where the car is u (0 to 1) of the way out of its space: it pulls away gently (distance eases in, ending at
+// PULL.dist / PULL.time m/s), while it moves sideways from the space to the right-hand lane on a smooth S.
+// nose: radians, positive to the right (as noseYaw); steer: the front wheels, −1 … 1.
+export function pullOut(u) {
+  u = clamp(u, 0, 1);
+  function at(w) {
+    var f = w * w * (2 - w);
+    var q = clamp((f - 0.08) / 0.84, 0, 1);
+    return { s: PARK.s + PULL.dist * f, lat: PARK.lat + (LANE / 2 - PARK.lat) * smoother(q) };
+  }
+  function nose(w) {
+    var a = at(Math.max(0, w - 0.002)), b = at(Math.min(1, w + 0.002));
+    return b.s > a.s ? Math.atan((b.lat - a.lat) / (b.s - a.s)) : 0;
+  }
+  var p = at(u), e = 0.01;
+  var ds = at(Math.min(1, u + e)).s - at(Math.max(0, u - e)).s;
+  var turn = ds > 0 ? (nose(Math.min(1, u + e)) - nose(Math.max(0, u - e))) / ds : 0;
+  return {
+    s: p.s, lat: p.lat,
+    v: PULL.dist / PULL.time * (4 * u - 3 * u * u),
+    nose: nose(u),
+    steer: clamp(turn * 7, -1, 1)
+  };
 }
 
 // ---------- The car ----------
@@ -295,6 +339,28 @@ export function orbitDrag(orbit, dx, dy) {
   yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw));
   var pitch = clamp(orbit.pitch + dy * ORBIT.perPx, ORBIT.minRise - RISE, ORBIT.maxRise - RISE);
   return { yaw: yaw, pitch: pitch };
+}
+
+// The landing's side view is the chase camera swung a quarter turn to the car's right, low and farther out (far
+// times the distance), moved forward by lead metres so the car sits in the left part of the screen. t from 0
+// (side) to 1 (chase) swings it behind.
+export var SIDE = { yaw: Math.PI / 2, pitch: 0.12 - RISE, far: 1.5 };
+
+export function sideToChase(x, y, z, yaw, lead, t) {
+  var k = 1 - smoother(clamp(t, 0, 1));
+  var c = chaseTarget(x, y, z, yaw, { yaw: SIDE.yaw * k, pitch: SIDE.pitch * k });
+  var out = 1 + (SIDE.far - 1) * k, py = y + CHASE.aimUp;
+  var fx = -Math.sin(yaw) * lead * k, fz = -Math.cos(yaw) * lead * k;
+  return {
+    x: x + (c.x - x) * out + fx, y: py + (c.y - py) * out, z: z + (c.z - z) * out + fz,
+    ax: c.ax + fx, ay: c.ay, az: c.az + fz
+  };
+}
+
+// How far forward to move the side view so the car's centre sits at a fraction (0 centre … 1 edge) left of the
+// screen's middle: from the camera's distance, vertical field of view (degrees) and aspect
+export function sideLead(fov, aspect, frac) {
+  return frac * RADIUS * SIDE.far * Math.tan(fov * Math.PI / 360) * aspect;
 }
 
 // The fly path into the cockpit, in the car's own space (x right, y up, −z forward): a Catmull-Rom curve from where

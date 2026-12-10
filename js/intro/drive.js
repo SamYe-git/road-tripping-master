@@ -1,4 +1,5 @@
-// The 3D intro: renderer, my car on the endless road with a chase camera behind it, keyboard and touch input,
+// The 3D intro: renderer, my car parked in the lot by the road in a side view (the landing), pulling out onto the
+// road while the camera swings behind it, then the endless road with a chase camera, keyboard and touch input,
 // the frame loop, the traffic, and Start planning: the car stops, the camera flies into the cockpit, the glovebox
 // opens and the map unfolds into the app. Loaded only with import() by intro.js.
 
@@ -9,10 +10,12 @@ import { createCar } from './car.js';
 import { createCockpit, GLOVE_AT } from './cockpit.js';
 import { createModels } from './models.js';
 import { createTraffic } from './traffic.js';
-import { newCar, stepCar, noseYaw, pointAt, terrainY, follow, chaseTarget, orbitDrag, flyPath, flyPoint, insideCar, smooth, EYE, EDGE, CRUISE } from './sim.js';
+import { newCar, stepCar, noseYaw, pointAt, terrainY, follow, chaseTarget, orbitDrag, flyPath, flyPoint, insideCar, smooth,
+  smoother, pullOut, inLot, sideToChase, sideLead, EYE, EDGE, CRUISE, PULL } from './sim.js';
 
 var MAX_RATIO = 1.75;
-var FOV = 60, MAX_FOV = 80, COCKPIT_FOV = 70;
+var FOV = 60, MAX_FOV = 80, COCKPIT_FOV = 70, SIDE_FOV = 40;
+var LEAD = 0.4;                      // the parked car's centre: this far left of the screen's middle (0 … 1)
 var HALF_WIDE = 40 * Math.PI / 180;  // at least this much to each side, when the window allows
 var FLY = 1.5;                       // seconds from behind the car to the driver's eye
 var MAP_AT = new THREE.Vector3(0, -0.005, -0.42);   // where the map stops in front of the eye, then moves in
@@ -27,6 +30,7 @@ var TO_GLOVE = new THREE.Vector3().lerpVectors(AHEAD, GLOVE_AT, 0.55);
 export async function startDrive(stage, ui) {
   var P = palette();
   await fonts(P);
+  var mine = await createCar(P);   // before the renderer, so a failed load leaves nothing behind
   var renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -42,7 +46,6 @@ export async function startDrive(stage, ui) {
   scene.add(camera);
   var seed = (Math.random() * 4294967296) >>> 0;
   var world = createWorld(scene, P, seed);
-  var mine = createCar(P);
   var cockpit = createCockpit(P);
   mine.group.add(cockpit.group);
   scene.add(mine.group);
@@ -51,9 +54,11 @@ export async function startDrive(stage, ui) {
   stage.appendChild(canvas);
 
   var car = newCar();
+  var nose = 0;             // the car's nose in the landing (from the pull-out path; while driving, from the wheels)
+  var ready = null;         // runs when the car is straight in its lane after pulling out
   var keys = { up: false, down: false, left: false, right: false };
   var touch = { gas: false, brake: false, left: false, right: false };
-  var phase = 'drive';      // drive → stopping → fly → glance → lid → rise → unfold → zoom → done
+  var phase = 'parked';     // parked → pullout → drive → stopping → fly → glance → lid → rise → unfold → zoom → done
   var phaseT = 0, time = 0, gone = false, baseFov = FOV;
   var cam = null;           // the chase camera's eased place: position, aim and lean
   var orbit = { yaw: 0, pitch: 0 };   // how far a drag has swung the camera around the car
@@ -74,6 +79,13 @@ export async function startDrive(stage, ui) {
   resize();
 
   // ---------- Controls ----------
+
+  // After sign-in: the car pulls out of its space onto the road; onReady runs when it's straight in its lane
+  function go(onReady) {
+    if (phase !== 'parked') return;
+    ready = onReady;
+    next('pullout');
+  }
 
   // Start planning: the car eases to a stop, then the camera flies into it
   function start() {
@@ -131,8 +143,45 @@ export async function startDrive(stage, ui) {
 
   // ---------- Each frame ----------
 
+  function landing() {
+    return phase === 'parked' || phase === 'pullout';
+  }
+
   function tick(dt) {
     time += dt;
+    if (landing()) {
+      // Parked, or on the path out of the space (it sets the place, speed, wheels and nose)
+      if (phase === 'pullout') phaseT += dt;
+      var po = pullOut(phase === 'pullout' ? phaseT / PULL.time : 0);
+      car.s = po.s;
+      car.lat = po.lat;
+      car.v = po.v;
+      car.steer = po.steer;
+      nose = po.nose;
+    } else {
+      drive(dt);
+      nose = noseYaw(car);
+    }
+
+    // My car: position from distance and sideways offset (flat in the lot), pitched with the grade, nose turned
+    var p = pointAt(world.chunks, car.s);
+    var d = Math.abs(car.lat);
+    var ground = d > EDGE && !inLot(car.s, car.lat) ? terrainY(p.y, d) : p.y;
+    mine.group.position.set(p.x + Math.cos(p.h) * car.lat, ground + 0.02, p.z + Math.sin(p.h) * car.lat);
+    mine.group.rotation.set(Math.atan(p.g), -p.h - nose, 0);
+    mine.update(dt, car, time);
+    cockpit.update(Math.abs(car.v) * MPH, time);
+    world.update(mine.group.position, car.s);
+    traffic.update(dt, car);
+    ui.odometer(car.miles);
+
+    if (landing()) side();
+    else if (phase === 'drive' || phase === 'stopping') chase(dt);
+    if (!landing() && phase !== 'drive') sequence(dt);
+  }
+
+  // The keys and touch buttons move the car (only while driving); Start planning eases it to a stop
+  function drive(dt) {
     var gas = keys.up || touch.gas, brake = keys.down || touch.brake;
     var left = keys.left || touch.left, right = keys.right || touch.right;
     var pedal = 0, steer = null;
@@ -148,20 +197,25 @@ export async function startDrive(stage, ui) {
       car.s = minS;
       car.v = Math.max(0, car.v);
     }
+  }
 
-    // My car on the road: position from distance and sideways offset, pitched with the grade, nose with the wheels
-    var p = pointAt(world.chunks, car.s);
-    var d = Math.abs(car.lat);
-    mine.group.position.set(p.x + Math.cos(p.h) * car.lat, (d > EDGE ? terrainY(p.y, d) : p.y) + 0.02, p.z + Math.sin(p.h) * car.lat);
-    mine.group.rotation.set(Math.atan(p.g), -p.h - noseYaw(car), 0);
-    mine.update(dt, car, time);
-    cockpit.update(Math.abs(car.v) * MPH, time);
-    world.update(mine.group.position, car.s);
-    traffic.update(dt, car);
-    ui.odometer(car.miles);
-
-    if (phase === 'drive' || phase === 'stopping') chase(dt);
-    if (phase !== 'drive') sequence(dt);
+  // The landing's side view (narrower lens, the car on the left), swinging behind the car while it pulls out.
+  // When the car is straight in its lane the chase camera takes over from exactly there.
+  function side() {
+    var t = phase === 'pullout' ? Math.min(1, phaseT / PULL.time) : 0;
+    var fov = baseFov * SIDE_FOV / FOV;
+    var g = mine.group.position;
+    var c = sideToChase(g.x, g.y, g.z, mine.group.rotation.y, sideLead(fov, camera.aspect, LEAD), t);
+    camera.fov = fov + (baseFov - fov) * smoother(t);
+    camera.updateProjectionMatrix();
+    camera.position.set(c.x, c.y, c.z);
+    camera.lookAt(c.ax, c.ay, c.az);
+    if (t < 1) return;
+    next('drive');
+    cam = null;
+    var r = ready;
+    ready = null;
+    if (r) r();
   }
 
   // Behind and above the car. Its direction eases after the car's (so turns swing the view smoothly), its place eases
@@ -202,7 +256,7 @@ export async function startDrive(stage, ui) {
     } else if (phase === 'fly') {
       var t = smooth(Math.min(1, phaseT / FLY));
       var q = flyPoint(fly.path, t);
-      if (insideCar(q)) mine.setOutside(false);
+      if (insideCar(q) || mine.contains(v.set(q.x, q.y, q.z))) mine.setOutside(false);
       camera.position.copy(mine.group.localToWorld(v.set(q.x, q.y, q.z)));
       camera.lookAt(mine.group.localToWorld(look.lerpVectors(fly.aim, AHEAD, t)));
       camera.fov = baseFov + (COCKPIT_FOV - baseFov) * t;
@@ -319,5 +373,5 @@ export async function startDrive(stage, ui) {
     canvas.remove();
   }
 
-  return { key: key, press: press, start: start, dispose: dispose };
+  return { key: key, press: press, go: go, start: start, dispose: dispose };
 }

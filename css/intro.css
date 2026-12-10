@@ -1,4 +1,4 @@
-/* The intro: overlay, Skip, hint, Start planning, odometer, touch buttons, and the drawn version. Tokens only. */
+/* The intro: overlay, Skip, the landing billboard, hint, Start planning, odometer, touch buttons, and the drawn version. Tokens only. */
 
 .intro { position: fixed; inset: 0; z-index: 100; overflow: hidden; color: var(--snow); background: var(--ink); opacity: 1; transition: opacity 400ms var(--ease); }
 .intro:focus { outline: none; }
@@ -21,6 +21,25 @@
 @media (max-width: 900px) {
   .intro-hint { max-width: calc(100% - var(--space) * 4); bottom: calc(var(--space) * 4 + 56px); }
 }
+
+/* The landing's billboard: right side, the panel centred, two posts down to the ground */
+.billboard { position: absolute; top: 0; bottom: 0; right: calc(var(--space) * 6); z-index: 1; display: flex; flex-direction: column; width: 360px; transition: transform 400ms var(--ease); }
+.billboard.leaving { transform: translateX(calc(100% + var(--space) * 6 + 1px)); }
+.billboard-space { flex: 1 0 calc(var(--space) * 9); }
+.billboard-panel { flex: none; max-height: calc(100% - var(--space) * 12); overflow-y: auto; padding: calc(var(--space) * 3); color: var(--ink); background: var(--paper-raised); border-top: 6px solid var(--suv-red); border-radius: var(--radius); box-shadow: var(--shadow-2); }
+.billboard-logo { margin-bottom: calc(var(--space) * 2); font-size: 32px; white-space: normal; }
+.billboard-email { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.billboard-not { display: flex; align-items: center; flex-wrap: wrap; font-size: var(--t-small); }
+.billboard-posts { flex: 1 0 calc(var(--space) * 3); display: flex; justify-content: space-between; padding: 0 22%; }
+.billboard-post { width: 16px; background: color-mix(in srgb, var(--asphalt), var(--focus) 35%); }
+@media (max-width: 900px) {
+  .billboard { right: calc(var(--space) * 3); width: 320px; }
+  .billboard.leaving { transform: translateX(calc(100% + var(--space) * 3 + 1px)); }
+}
+
+/* The odometer, hint, touch buttons and Start planning come in once the car is on the road */
+.intro-in { animation: intro-in var(--slow) var(--ease) both; }
+@keyframes intro-in { from { opacity: 0; } }
 
 /* Touch screens: steer bottom left, brake and gas bottom right, held down */
 .intro-pedal { position: absolute; bottom: calc(var(--space) * 2); width: 56px; height: 56px; padding: 0; font-size: var(--t-body); color: var(--ink); background: var(--paper-raised); border: 1px solid var(--line); border-radius: var(--radius); touch-action: none; user-select: none; -webkit-user-select: none; }
@@ -63,5 +82,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .intro { transition: none; }
+  .intro, .billboard { transition: none; }
+  .intro-in { animation: none; }
 }

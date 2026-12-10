@@ -1,95 +1,137 @@
-// My car, built in code: a small, chunky low-poly car made of boxes, like a toy. Red body, white roof and
-// cabin, dark grey windows, four round black wheels that spin with the speed (the front pair steers), flat shading
-// and a soft shadow. Car space: metres, x right, y up from the road, −z forward. The cabin matches sim.js's
-// EYE, REAR_WINDOW and insideCar, so the camera can fly in through the rear window.
+// My car: the Kenney Car Kit van (CC0, assets/van.glb), red instead of blue. Its own copy of the kit's colormap
+// has the blue body strip repainted from --suv-red-dark to --suv-red (the traffic keeps the kit's colors). The
+// body leans and bounces on its springs; the wheels spin with the speed and the front pair steers; a soft shadow.
+// Car space: metres, x right, y up from the road, −z forward. Loaded before the landing shows.
 
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { bodyPose } from './sim.js';
-import { shadow } from './textures.js';
+import { shadow, mix } from './textures.js';
 
-var WHEEL_R = 0.37;
+var URL_VAN = new URL('../../assets/van.glb', import.meta.url).href;
+var LENGTH = 4.4;                         // metres, bumper to bumper
+var BLUE = { x: 448, y: 128, w: 64, h: 128 };   // the van's body strip in the 512 × 512 colormap
+var STEER = 0.5;                          // the front wheels' angle at full lock, radians
 
-export function createCar(P) {
-  function flat(color, o) { return new THREE.MeshStandardMaterial(Object.assign({ color: color, roughness: 0.6, flatShading: true }, o)); }
-  var mat = {
-    red: flat(P.suvRed, { roughness: 0.45 }),
-    white: flat(P.snow),
-    glass: flat(P.inkSoft, { roughness: 0.2, metalness: 0.2 }),
-    black: flat(P.ink, { roughness: 0.85 }),
-    trim: flat(P.inkSoft),
-    light: flat(P.focus, { emissive: new THREE.Color(P.focus), emissiveIntensity: 0.35 }),
-    hub: flat(P.line, { metalness: 0.6, roughness: 0.35 })
-  };
+// The colormap with the body strip repainted red: each pixel keeps its lightness within the strip
+function redMap(image, P) {
+  var c = document.createElement('canvas');
+  c.width = image.width;
+  c.height = image.height;
+  var g = c.getContext('2d');
+  g.drawImage(image, 0, 0);
+  var sx = image.width / 512, sy = image.height / 512;
+  var r = { x: Math.round(BLUE.x * sx), y: Math.round(BLUE.y * sy), w: Math.round(BLUE.w * sx), h: Math.round(BLUE.h * sy) };
+  var data = g.getImageData(r.x, r.y, r.w, r.h), px = data.data;
+  var lum = [], lo = Infinity, hi = -Infinity;
+  for (var i = 0; i < px.length; i += 4) {
+    var l = 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2];
+    lum.push(l);
+    lo = Math.min(lo, l);
+    hi = Math.max(hi, l);
+  }
+  var cache = {};
+  lum.forEach(function (l, k) {
+    var t = hi > lo ? Math.round((l - lo) / (hi - lo) * 32) / 32 : 1;
+    var hex = cache[t] || (cache[t] = mix(P.suvRedDark, P.suvRed, t));
+    px[k * 4] = parseInt(hex.slice(1, 3), 16);
+    px[k * 4 + 1] = parseInt(hex.slice(3, 5), 16);
+    px[k * 4 + 2] = parseInt(hex.slice(5, 7), 16);
+  });
+  g.putImageData(data, r.x, r.y);
+  return c;
+}
+
+export async function createCar(P) {
+  var gltf = await new GLTFLoader().loadAsync(URL_VAN);
+  var root = gltf.scene;
+  root.updateMatrixWorld(true);
+  var box = new THREE.Box3().setFromObject(root);
+  var size = box.getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3());
+  var k = LENGTH / size.z;
+
+  // One red material for every part
+  var kit = null;
+  root.traverse(function (o) { if (o.isMesh && !kit) kit = o.material; });
+  var map = new THREE.CanvasTexture(redMap(kit.map.image, P));
+  map.flipY = kit.map.flipY;
+  map.colorSpace = kit.map.colorSpace;
+  map.magFilter = kit.map.magFilter;
+  map.minFilter = kit.map.minFilter;
+  map.wrapS = kit.map.wrapS;
+  map.wrapT = kit.map.wrapT;
+  var mat = kit.clone();
+  mat.map = map;
+  root.traverse(function (o) {
+    if (!o.isMesh) return;
+    if (o.material !== mat) {
+      if (o.material.map) o.material.map.dispose();
+      o.material.dispose();
+    }
+    o.material = mat;
+  });
+
+  // The kit's van faces +z, its size in kit units: turned to face −z, scaled to real size, centred, wheels on y = 0
+  function fitted() {
+    var fit = new THREE.Group();
+    fit.scale.setScalar(k);
+    fit.position.set(-mid.x * k, -box.min.y * k, -mid.z * k);
+    var turn = new THREE.Group();
+    turn.rotation.y = Math.PI;
+    turn.add(fit);
+    return { turn: turn, fit: fit };
+  }
 
   var group = new THREE.Group();    // placed on the road by drive.js
   group.rotation.order = 'YXZ';
   var body = new THREE.Group();     // leans and bounces on its springs
   group.add(body);
+  var bodyFit = fitted(), wheelFit = fitted();
+  body.add(bodyFit.turn);
+  group.add(wheelFit.turn);
 
-  var parts = {};
-  function box(key, w, h, d, x, y, z) {
-    (parts[key] = parts[key] || []).push(new THREE.BoxGeometry(w, h, d).translate(x, y, z));
-  }
-  // Body, hood and trunk; the cabin on top, a little toward the back
-  box('red', 1.86, 0.6, 4.0, 0, 0.74, 0);
-  box('white', 1.7, 0.6, 2.1, 0, 1.32, 0.25);
-  // Windows: windshield, rear window, a band down each side
-  box('glass', 1.5, 0.4, 0.04, 0, 1.33, -0.81);
-  box('glass', 1.5, 0.4, 0.04, 0, 1.33, 1.31);
-  [-1, 1].forEach(function (s) {
-    box('glass', 0.04, 0.36, 1.8, s * 0.851, 1.33, 0.25);
-    box('light', 0.36, 0.16, 0.04, s * 0.6, 0.84, -2.01);   // headlights
-    box('light', 0.32, 0.14, 0.04, s * 0.62, 0.86, 2.01);    // tail lights
+  var wheels = [];
+  root.children.slice().forEach(function (o) {
+    if (/^wheel-/.test(o.name)) {
+      o.rotation.order = 'YXZ';
+      wheels.push({ node: o, front: /front/.test(o.name) });
+      wheelFit.fit.add(o);
+    } else {
+      bodyFit.fit.add(o);
+    }
   });
-  box('trim', 1.92, 0.14, 0.12, 0, 0.5, -2.02);   // bumpers
-  box('trim', 1.92, 0.14, 0.12, 0, 0.5, 2.02);
-  Object.keys(parts).forEach(function (key) {
-    var merged = mergeGeometries(parts[key]);
-    parts[key].forEach(function (g) { g.dispose(); });
-    body.add(new THREE.Mesh(merged, mat[key]));
-  });
+  var wheelR = (new THREE.Box3().setFromObject(wheels[0].node).getSize(new THREE.Vector3()).y / 2) * k;
 
-  // Wheels: a pivot that steers, a round low-poly tire that spins, a hub cap with a bar across it so the spin shows
-  var tire = new THREE.CylinderGeometry(WHEEL_R, WHEEL_R, 0.38, 16).rotateZ(Math.PI / 2);
-  var cap = new THREE.CylinderGeometry(0.15, 0.15, 0.4, 10).rotateZ(Math.PI / 2);
-  var bar = new THREE.BoxGeometry(0.42, 0.06, 0.3);
-  var hub = mergeGeometries([cap.toNonIndexed(), bar.toNonIndexed()]);
-  cap.dispose();
-  bar.dispose();
-  var wheels = [[-1, -1.25], [1, -1.25], [-1, 1.3], [1, 1.3]].map(function (xz) {
-    var pivot = new THREE.Group();
-    pivot.position.set(xz[0] * 0.9, WHEEL_R, xz[1]);
-    var spin = new THREE.Group();
-    spin.add(new THREE.Mesh(tire, mat.black), new THREE.Mesh(hub, mat.hub));
-    pivot.add(spin);
-    group.add(pivot);
-    return { pivot: pivot, spin: spin, front: xz[1] < 0 };
-  });
-
-  var shade = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 4.5).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({
+  var shade = new THREE.Mesh(new THREE.PlaneGeometry(size.x * k * 1.2, LENGTH * 1.08).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({
     map: shadow(P), transparent: true, opacity: 0.45, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2
   }));
   shade.position.y = 0.02;
   shade.renderOrder = 1;
   group.add(shade);
 
+  // The van's outside, in car space, a little larger: the camera is inside once it's in here
+  var hull = new THREE.Box3(
+    new THREE.Vector3(-size.x * k / 2, 0, -LENGTH / 2),
+    new THREE.Vector3(size.x * k / 2, size.y * k, LENGTH / 2)
+  ).expandByScalar(0.15);
+
   var roll = 0;
   return {
     group: group,
+    contains: function (q) { return hull.containsPoint(q); },
     // Hidden once the camera is inside (the cockpit takes over)
     setOutside: function (on) {
       body.visible = on;
-      wheels.forEach(function (w) { w.pivot.visible = on; });
+      wheelFit.turn.visible = on;
     },
     update: function (dt, car, time) {
       var pose = bodyPose(car, time);
       body.rotation.z = pose.roll;
       body.position.y = pose.lift;
-      roll -= car.v * dt / WHEEL_R;
+      roll += car.v * dt / wheelR;
       wheels.forEach(function (w) {
-        w.spin.rotation.x = roll;
-        w.pivot.rotation.y = w.front ? -car.steer * 0.5 : 0;
+        w.node.rotation.x = roll;
+        w.node.rotation.y = w.front ? -car.steer * STEER : 0;
       });
     }
   };

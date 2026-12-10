@@ -222,6 +222,7 @@ setupAccount();
 
 // After the intro's map: My trips when signed in, otherwise the Plan page (left as it is when already there)
 setupIntro({
+  signedIn: signedIn,
   into: function () {
     var target = currentUser() ? '#/trips' : '#/plan';
     if (location.hash !== target) location.hash = target;

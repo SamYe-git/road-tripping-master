@@ -6,7 +6,7 @@ Covers everything in `PRD.md`. Values here are the only ones the code may use: i
 
 **A painted road-trip film, with a paper road atlas you work on.**
 
-- The landing is a small 3D scene (Three.js): a little red toy-like car parked by a two-lane highway through a wide mountain meadow, seen from the side, with a roadside billboard to sign in on; warm late-morning light. After sign-in the car pulls out and I drive it from behind; Start planning flies into its vintage cockpit. The car, cockpit and land are built in code; only the passing traffic comes from Kenney's Car Kit.
+- The landing is a small 3D scene (Three.js): a little red toy-like car parked by a two-lane highway through a wide mountain meadow, seen from the side, with a roadside billboard to sign in on; warm late-morning light. After sign-in the car pulls out and I drive it from behind; Start planning flies into its vintage cockpit. The cockpit and land are built in code; my car (the kit's van, painted red) and the passing traffic come from Kenney's Car Kit.
 - The title type comes from film title cards: big high-contrast serif italic words placed around the frame (reference: the "Boys To Trip Wyoming" reel). That serif is used only for big moments: the logo, page titles, tonight's town on the Today page.
 - The app itself is a clean, calm tool laid on warm paper: cream surfaces, graphite text, real shadows, one red for actions. It should feel like a well-made map and notebook, not a sketch.
 - The intro's car, cockpit, road, land and sky are colored only from the tokens below, so the drive and the app feel like one world.
@@ -191,11 +191,11 @@ Same Plan layout without edit controls, the copilot or the top-bar buttons. The 
 
 ## Intro
 
-A landing with my car parked by the road in a side view and the sign-in billboard, then a 3D drive in a chase view, then **Start planning** flies into the cockpit, and the glovebox map leads into the app (`PRD.md` → Intro). Three.js `0.160.0` from jsdelivr, loaded with `import()` only when the intro runs. My car and its cockpit are built from simple shapes in code; road, land, sky and scenery textures are painted on a canvas (`CanvasTexture`, sRGB, max anisotropy) with a fixed-seed random generator, so they look the same every visit; the road itself uses a new seed every visit. Only the traffic, parked cars and roadwork are Kenney's Car Kit (CC0) models from `assets/`, loaded with Three.js's `GLTFLoader`.
+A landing with my car parked by the road in a side view and the sign-in billboard, then a 3D drive in a chase view, then **Start planning** flies into the cockpit, and the glovebox map leads into the app (`PRD.md` → Intro). Three.js `0.160.0` from jsdelivr, loaded with `import()` only when the intro runs. My car is the Kit's van (`assets/van.glb`) with its body strip of the colormap repainted red; the cockpit is built from simple shapes in code; road, land, sky and scenery textures are painted on a canvas (`CanvasTexture`, sRGB, max anisotropy) with a fixed-seed random generator, so they look the same every visit; the road itself uses a new seed every visit. My van, the traffic, parked cars and roadwork are Kenney's Car Kit (CC0) models from `assets/`, loaded with Three.js's `GLTFLoader`.
 
 ### Scene colors
 
-Tokens only for everything built in code, read from `css/tokens.css` at run time. Shades are mixes of two tokens (for example `--meadow` toward `--pine` for darker grass); lighting and fog do the rest. The Kenney models keep the colors of their shared texture (`assets/Textures/colormap.png`).
+Tokens only for everything built in code, read from `css/tokens.css` at run time. Shades are mixes of two tokens (for example `--meadow` toward `--pine` for darker grass); lighting and fog do the rest. The Kenney models keep the colors of their shared texture (`assets/Textures/colormap.png`), except my van's body.
 
 | Thing | Tokens |
 |---|---|
@@ -213,9 +213,9 @@ Tokens only for everything built in code, read from `css/tokens.css` at run time
 | Farmhouse | walls `--suv-red-dark`, trim `--paper`, roof `--asphalt` |
 | Gas station | `--paper`, `--suv-red` stripe, `--asphalt` |
 | Road signs, mile markers | `--pine` with `--snow` text, `--font-ui` 600 (markers `--font-data`) |
-| Parking lot | asphalt `--asphalt` mixed toward `--line`, space lines `--snow`, curb `--line`, wheel stop `--paper` |
+| Parking lot | asphalt `--asphalt` mixed toward `--line`, space lines `--snow`, curb `--line` |
 | Billboard | `--paper-raised`, "Road" in `--suv-red`, "Tripping Master" in `--ink`, `--font-title` italic 700 (painted after `document.fonts.ready`) |
-| My car (outside) | body `--suv-red`, roof and cabin `--snow`, windows `--ink-soft`, wheels `--ink`, lights `--focus`; flat shading |
+| My car (the van) | its own copy of the colormap with the blue body strip (x 448–511, y 128–255 of 512) repainted from `--suv-red-dark` (the strip's darkest pixels) to `--suv-red` (its lightest); everything else as in the kit |
 | Shadows under the cars | a soft oval of `--ink` |
 | Cockpit | seats and door panels `--suv-red-dark` (leather) with `--suv-red` piping; dashboard `--paper` (cream paint), its top `--suv-red-dark`; gauges `--paper-raised` faces, `--ink` ticks, `--suv-red` needles, chrome rims and spokes `--line` (metallic); steering wheel `--ink`; mirror `--ink` with a horizon-colored glass; glovebox `--paper` lid, `--ink` inside |
 | Map | `--paper-raised` paper, `--line` grid, `--sky` water, `--meadow` parks, `--asphalt` roads, `--suv-red` route |
@@ -223,7 +223,7 @@ Tokens only for everything built in code, read from `css/tokens.css` at run time
 
 ### Camera
 
-- **Landing (parked):** to the side of the car, about 9 m from it at 1.5 m height, looking across it toward the road, so the car fills about the left third of the screen with its nose pointing right and the billboard's place on the right shows road and meadow. 40° vertical field of view (wider on narrow windows, as below). Still; dragging does nothing yet.
+- **Landing (parked):** to the right side of the car, about 10.7 m from it at about 2.5 m height, looking straight across it toward the road and moved forward, so the car's centre sits 40% of the way from the screen's middle to its left edge with its nose pointing right and the billboard's place on the right shows road and meadow. 40° vertical field of view (wider on narrow windows, as below). Still; dragging does nothing yet.
 - **Pulling out (about 3 s):** the camera eases from the side view to the chase position behind the car while the car drives out of the lot; both use the same smooth ease-in-out, so they arrive together.
 - **Driving:** behind and above the car (about 7 m back, 2.6 m up), looking at a point a little ahead of it. It follows with a smooth lag (position and direction eased toward their targets every frame) and leans a little into turns (a slight roll toward the inside). 60° vertical field of view; narrower windows widen it (up to 80°) so the road ahead stays in sight.
 - **Into the cockpit (1.5 s):** a smooth curve from the chase position, down to just behind the car, through the rear window, to the driver's eye. The outside of the car is hidden once the camera is inside; the cockpit is shown from then on. Field of view eases to 70°.

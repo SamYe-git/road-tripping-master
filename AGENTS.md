@@ -57,7 +57,7 @@ js/intro/billboard.js the HTML billboard over the landing: holds the sign-in for
 js/intro/sim.js       pure logic for the intro (no DOM, no Three.js): seeded random, road generator, chunk recycling, the parking spot and the pull-out path, the car's speed and steering per frame, chase-camera follow and the side-to-chase swing, the fly path into the cockpit, oncoming traffic
 js/intro/textures.js  canvas-painted textures of the world (asphalt, grass, pines, sky, mountains, wood, signs, billboard)
 js/intro/world.js     road chunks, landscape, scenery, the parking lot, billboard, sky, lights
-js/intro/car.js       my low-poly car, built from boxes: body, cabin, windows, wheels that spin and steer
+js/intro/car.js       my car: the Kenney van (assets/van.glb) painted red, body on springs, wheels that spin and steer
 js/intro/cockpit.js   the vintage inside of the car: seats, door panels, dashboard and gauges, wheel, mirror, glovebox
 js/intro/models.js    loads the Kenney traffic models lazily, after the car is on screen, and clones them
 js/intro/traffic.js   oncoming cars, parked police car / tractor, roadwork cones and boxes

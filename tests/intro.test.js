@@ -1,8 +1,8 @@
 // Plain tests for js/intro/sim.js. Run: node tests/intro.test.js
 
 import assert from 'node:assert/strict';
-import { createRoad, nextChunk, recycle, pointAt, newCar, stepCar, stepSpeed, stepSteer, bodyPose, follow, chaseTarget, orbitDrag,
-  flyPath, flyPoint, insideCar, EYE, REAR_WINDOW, CHASE, ORBIT, CRUISE, REVERSE, CHUNK, STEPS, BEHIND, AHEAD, MAX_LAT, rng,
+import { createRoad, nextChunk, recycle, pointAt, newCar, stepCar, stepSpeed, stepSteer, bodyPose, follow, chaseTarget, orbitDrag, pullOut, sideToChase, sideLead, inLot, smoother,
+  flyPath, flyPoint, insideCar, EYE, REAR_WINDOW, CHASE, ORBIT, CRUISE, LOT, PARK, PULL, STALLS, EDGE, REVERSE, CHUNK, STEPS, BEHIND, AHEAD, MAX_LAT, rng,
   newTraffic, stepTraffic, TRAFFIC_MAX, TRAFFIC_MODELS, ONCOMING, LANE } from '../js/intro/sim.js';
 
 var failed = 0;
@@ -147,6 +147,37 @@ test('dragging swings the camera around the car at the same distance, the short 
   assert.ok(chaseTarget(0, 0, 0, 0, low).y > CHASE.aimUp, 'never below the car');
   assert.ok(chaseTarget(0, 0, 0, 0, high).z > 0, 'never over the top');
   assert.ok(close(orbitDrag({ yaw: 0, pitch: 0 }, 10, 0).yaw, -10 * ORBIT.perPx, 1e-12), 'dragging right swings it the other way');
+});
+
+test('the car pulls out of its space onto the right-hand lane smoothly, ending straight and rolling', function () {
+  var a = pullOut(0), b = pullOut(1);
+  assert.ok(a.s === PARK.s && a.lat === PARK.lat && a.v === 0 && a.nose === 0 && a.steer === 0, 'parked, still');
+  assert.ok(close(b.s, PARK.s + PULL.dist, 1e-9) && close(b.lat, LANE / 2, 1e-9), 'in the lane centre');
+  assert.ok(close(b.nose, 0, 1e-6) && close(b.steer, 0, 0.02), 'straight, wheels straight');
+  assert.ok(close(b.v, PULL.dist / PULL.time, 1e-9) && b.v < CRUISE, 'rolling at a slow speed');
+  var prev = a, maxNose = 0;
+  for (var i = 1; i <= 300; i++) {
+    var p = pullOut(i / 300);
+    assert.ok(p.s > prev.s && p.lat <= prev.lat + 1e-9, 'only forward and toward the road at ' + i);
+    assert.ok(Math.abs(p.steer - prev.steer) < 0.05, 'the wheel turns smoothly at ' + i);
+    assert.ok(p.v >= 0, 'never backward');
+    assert.ok(p.lat <= EDGE || inLot(p.s, p.lat), 'off the road only inside the lot at ' + i);
+    maxNose = Math.max(maxNose, Math.abs(p.nose));
+    prev = p;
+  }
+  assert.ok(maxNose < 0.6, 'never turns sharper than about 34°: ' + maxNose);
+  assert.ok(STALLS.some(function (x) { return x < PARK.s; }) && STALLS.some(function (x) { return x > PARK.s + 2; }), 'parked between two lines');
+  assert.ok(inLot(PARK.s, PARK.lat) && !inLot(PARK.s, LANE / 2) && LOT.d0 >= EDGE, 'the space is in the lot, the road is not');
+});
+
+test('the side view is beside the car, low, and swings into exactly the chase camera', function () {
+  var lead = sideLead(40, 16 / 9, 0.4);
+  assert.ok(lead > 0, 'moved forward so the car sits left');
+  var side = sideToChase(0, 0, 0, 0, lead, 0);
+  assert.ok(side.x > 5 && side.y < CHASE.up, 'to the right of a car heading −z, lower than the chase camera');
+  assert.ok(close(side.az, -lead, 1e-9) && close(side.z, -lead, 1e-9), 'looking straight across, moved forward');
+  assert.deepEqual(sideToChase(3, 1, -40, 0.2, lead, 1), chaseTarget(3, 1, -40, 0.2), 'ends on the chase camera');
+  assert.ok(close(smoother(0), 0, 1e-12) && close(smoother(1), 1, 1e-12) && close(smoother(0.5), 0.5, 1e-12));
 });
 
 test('the fly path starts at the camera, passes the rear window and ends at the driver\'s eye', function () {

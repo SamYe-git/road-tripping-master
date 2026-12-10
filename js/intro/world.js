@@ -1,10 +1,10 @@
 // The world around my car: the endless road (chunks recycled from behind the car to the front), the meadow
-// beside it, scenery per chunk (pines, fences, a lake, a farmhouse, a gas station, signs, mile markers, the
-// billboard), three layers of painted mountains, the sky, the light and the fog. Sizes are in metres.
+// beside it, the parking lot of the landing, scenery per chunk (pines, fences, a lake, a farmhouse, a gas station,
+// signs, mile markers, the billboard), three layers of painted mountains, the sky, the light and the fog. Sizes are in metres.
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { createRoad, recycle, pointAt, terrainY, rng, CHUNK, EDGE, FAR } from './sim.js';
+import { createRoad, recycle, pointAt, terrainY, rng, CHUNK, EDGE, FAR, LOT, PARK, STALLS } from './sim.js';
 import * as T from './textures.js';
 
 var COLS = [EDGE, 6.5, 8.5, 11, 15, 20, 27, 36, 47, 60, 76, 95, 120, FAR];
@@ -34,6 +34,9 @@ export function createWorld(scene, P, seed) {
     pine: std({ color: P.pine }),
     water: std({ color: P.lake, roughness: 0.1, metalness: 0.25 }),
     board: std({ map: tex.billboard, roughness: 0.8 }),
+    lot: std({ color: T.mix(P.asphalt, P.line, 0.25), roughness: 0.95, side: THREE.DoubleSide }),
+    snow: std({ color: P.snow }),
+    curb: std({ color: P.line }),
     gas: std({ map: tex.gas })
   };
 
@@ -124,6 +127,32 @@ export function createWorld(scene, P, seed) {
     return mesh(pos, uv, idx);
   }
 
+  // The lot's surface at road height from the shoulder to the curb, following the road's grade, with a skirt down
+  // its outer side and ends so the ditch under it never shows
+  function lotGeometry(c) {
+    var pos = [], idx = [];
+    var pts = c.pts.filter(function (p) { return p.s >= LOT.s0 && p.s <= LOT.s1; });
+    function v(p, d, dy) {
+      pos.push(p.x + Math.cos(p.h) * d, p.y + 0.03 + dy, p.z + Math.sin(p.h) * d);
+      return pos.length / 3 - 1;
+    }
+    function quad(a, b, cc, d) { idx.push(a, b, cc, b, d, cc); }
+    pts.forEach(function (p, i) {
+      if (!i) return;
+      var q = pts[i - 1];
+      quad(v(q, LOT.d0, 0), v(q, LOT.d1, 0), v(p, LOT.d0, 0), v(p, LOT.d1, 0));
+      quad(v(q, LOT.d1, 0), v(q, LOT.d1, -0.8), v(p, LOT.d1, 0), v(p, LOT.d1, -0.8));
+    });
+    [pts[0], pts[pts.length - 1]].forEach(function (p) {
+      quad(v(p, LOT.d0, 0), v(p, LOT.d0, -0.8), v(p, LOT.d1, 0), v(p, LOT.d1, -0.8));
+    });
+    var g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
+  }
+
   function buildChunk(c) {
     var group = new THREE.Group(), own = [], texs = [], mats = [];
     var parts = {};
@@ -157,6 +186,23 @@ export function createWorld(scene, P, seed) {
             });
           }
           prev = q;
+        }
+        return;
+      }
+      if (p.type === 'lot') {
+        var lot = new THREE.Mesh(lotGeometry(c), mat.lot);
+        group.add(lot);
+        own.push(lot.geometry);
+        // White lines between the spaces, and a curb along the far side
+        STALLS.forEach(function (at) {
+          var q = pointAt([c], at);
+          var mid = PARK.lat;
+          add('snow', box(4, 0.02, 0.14), m4(q.x + Math.cos(q.h) * mid, q.y + 0.05, q.z + Math.sin(q.h) * mid, -q.h), new THREE.Matrix4());
+        });
+        for (var sAt = LOT.s0; sAt < LOT.s1; sAt += 4) {
+          var a0 = pointAt([c], sAt), a1 = pointAt([c], sAt + 4);
+          var cx = (a0.x + a1.x) / 2 + Math.cos(a0.h) * (LOT.d1 - 0.2), cz = (a0.z + a1.z) / 2 + Math.sin(a0.h) * (LOT.d1 - 0.2);
+          add('curb', box(0.4, 0.2, 4.02), m4(cx, (a0.y + a1.y) / 2 + 0.12, cz, -a0.h), new THREE.Matrix4());
         }
         return;
       }
