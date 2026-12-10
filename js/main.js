@@ -13,7 +13,12 @@ import { setupSettings } from './settings.js';
 import { setupCopilot, resetCopilot, tripOpened } from './copilot.js';
 import { setupInvite, showMembers } from './invite.js';
 import { el, toast, warnBox, loadingBox } from './ui.js';
-import { setupIntro, firstVisit, playIntro } from './intro/intro.js';
+import { setupIntro, playIntro } from './intro/intro.js';
+
+// The address the page opened at, before the router rewrites it: the home address (none, #/, #/plan or #/trips)
+// opens on the landing, signed in or not; a link to a trip, Today, the log, Sign in or a shared view does not
+var HOME = ['', '#', '#/', '#/plan', '#/trips'];
+var openedHome = HOME.indexOf(location.hash) !== -1;
 
 var signinPage = document.getElementById('signin');
 var tripsPage = document.getElementById('trips');
@@ -244,7 +249,7 @@ onAuthChange(function (user, event) {
   if (!started) {
     started = true;
     route();
-    if (!user) firstVisit(); // never for a signed-in user
+    if (openedHome) playIntro(null);
     return;
   }
   if (event === 'SIGNED_OUT') {

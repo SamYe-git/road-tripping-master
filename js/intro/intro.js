@@ -1,5 +1,5 @@
-// The intro's flow: when it shows (first visit, signed out; or the top bar's glovebox icon), Skip intro and Esc,
-// the seen flag, focus kept inside while it's open, the 3D landing (the parked car and the sign-in billboard),
+// The intro's flow: when it shows (every visit to the home address; or the top bar's glovebox icon), Skip intro
+// and Esc, focus kept inside while it's open, the 3D landing (the parked car and the sign-in billboard),
 // pulling out into the drive, or the drawn version, and closing into the app.
 // Three.js loads only here, through import('./drive.js'), so the planner never waits for it.
 
@@ -7,7 +7,6 @@ import { el } from '../ui.js';
 import { drawnScene } from './drawn.js';
 import { createBillboard } from './billboard.js';
 
-var FLAG = 'rtm.introSeen';
 var HINT = '↑ / W gas · ↓ / S brake · ← → or A / D steer · Start planning when you’re ready';
 var DESC = 'A little red car, seen from the side, parked in a small lot beside a two-lane highway through a '
   + 'mountain meadow, with a billboard to sign in on. After signing in, the car pulls out onto the road and you see '
@@ -26,17 +25,6 @@ export function setupIntro(opts) {
   into = opts.into;
   focusApp = opts.focus;
   signedIn = opts.signedIn;
-}
-
-// First visit in this browser (and signed out): the intro plays once
-export function firstVisit() {
-  var seen;
-  try {
-    seen = localStorage.getItem(FLAG);
-  } catch (e) {
-    seen = '1'; // storage blocked: never show it on every visit
-  }
-  if (!seen) playIntro(null);
 }
 
 function drawnOnly() {
@@ -228,11 +216,6 @@ function close(toApp) {
   var o = open;
   if (!o || o.closing) return;
   o.closing = true;
-  try {
-    localStorage.setItem(FLAG, '1');
-  } catch (e) {
-    // storage blocked: the intro may show again next visit
-  }
   if (toApp && into) into();
   o.root.classList.add('leaving');
   setTimeout(function () {
