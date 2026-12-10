@@ -166,10 +166,10 @@ function pedals(drive) {
   return wrap;
 }
 
-// The big Start planning button, bottom centre, always visible
-function showStart(go) {
+// The big Start planning button: bottom centre, always visible; or, in the drawn version, on the billboard
+function showStart(go, board) {
   var o = open;
-  var btn = el('button', 'btn-primary intro-start intro-in', 'Start planning');
+  var btn = el('button', board ? 'btn-primary billboard-start' : 'btn-primary intro-start intro-in', 'Start planning');
   btn.type = 'button';
   o.go = function () {
     btn.hidden = true;
@@ -178,17 +178,27 @@ function showStart(go) {
     go();
   };
   btn.addEventListener('click', o.go);
-  o.root.insertBefore(btn, o.root.querySelector('.intro-skip'));
+  if (board) board.hold(btn);
+  else o.root.insertBefore(btn, o.root.querySelector('.intro-skip'));
   btn.focus();
 }
 
-// The still drawn version: my little car from behind on the road, the billboard, and Start planning
+// The still drawn version: my van parked by the road and the billboard with the sign-in form; signed in (there,
+// or already and Drive), the billboard holds Start planning
 function showDrawn() {
   var o = open;
   o.loading.remove();
   o.hint.hidden = true;
+  o.root.classList.add('intro-still');
   o.stage.replaceChildren(drawnScene());
-  showStart(function () { close(true); });
+  var board = createBillboard({
+    signedIn: function (user) { if (signedIn) signedIn(user); },
+    go: function () {
+      if (open === o) showStart(function () { close(true); }, board);
+    }
+  });
+  o.root.insertBefore(board.root, o.root.querySelector('.intro-skip'));
+  board.show();
 }
 
 function onKeyDown(e) {

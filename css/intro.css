@@ -63,18 +63,26 @@
 .intro-drawn .d-edge { fill: var(--snow); }
 .intro-drawn .d-center { fill: var(--focus); }
 .intro-drawn .d-pine { fill: var(--pine); }
-.intro-drawn .d-wood { fill: color-mix(in srgb, var(--asphalt), var(--focus) 35%); }
-.intro-drawn .d-board { fill: var(--paper-raised); stroke: var(--ink); stroke-width: 4; }
-.intro-drawn .d-title { font-family: var(--font-title); font-style: italic; font-weight: 700; }
-.intro-drawn .d-road { font-size: 56px; fill: var(--suv-red); }
-.intro-drawn .d-master { font-size: 34px; fill: var(--ink); }
+.intro-drawn .d-lot { fill: color-mix(in srgb, var(--asphalt), var(--line) 25%); }
+.intro-drawn .d-curb { fill: var(--line); }
 .intro-drawn .d-car { fill: var(--suv-red); }
-.intro-drawn .d-cabin { fill: var(--snow); }
+.intro-drawn .d-car-dark { fill: var(--suv-red-dark); }
 .intro-drawn .d-window { fill: var(--ink-soft); }
 .intro-drawn .d-tire { fill: var(--ink); }
-.intro-drawn .d-bumper { fill: var(--ink-soft); }
+.intro-drawn .d-hub { fill: var(--line); }
 .intro-drawn .d-light { fill: var(--focus); }
 .intro-drawn .d-shadow { fill: var(--ink); opacity: .35; }
+
+/* The drawn version's billboard holds Start planning after sign-in. On phones the drawing fills the top of the
+   screen, the billboard comes under it and the intro scrolls. */
+.billboard-start { width: 100%; min-height: 56px; font-size: var(--t-h2); box-shadow: var(--shadow-2); }
+@media (max-width: 640px) {
+  .intro.intro-still { overflow-y: auto; background: var(--meadow); }
+  .intro-still .intro-stage { position: relative; height: 45vh; min-height: 240px; }
+  .intro-still .billboard { position: relative; top: auto; bottom: auto; right: auto; display: block; width: auto; margin: calc(var(--space) * -3) calc(var(--space) * 2) calc(var(--space) * 2); }
+  .intro-still .billboard-space, .intro-still .billboard-posts { display: none; }
+  .intro-still .billboard-panel { max-height: none; overflow: visible; }
+}
 
 /* The top bar's replay button: no room for it on phones, which only get the drawn intro */
 @media (max-width: 640px) {

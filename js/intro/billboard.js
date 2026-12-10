@@ -1,5 +1,6 @@
 // The landing's billboard: a panel on two posts on the right of the 3D view, with the logo and the sign-in form
-// from authform.js; when signed in, "Signed in as …" with Drive and Sign out. After sign-in it slides off.
+// from authform.js; when signed in, "Signed in as …" with Drive and Sign out. After sign-in it slides off (3D),
+// or holds Start planning (the drawn version).
 
 import { el } from '../ui.js';
 import { authForm } from '../authform.js';
@@ -68,6 +69,8 @@ export function createBillboard(opts) {
       if (user) showSignedIn(user);
       else showForm();
     },
+    // Puts node (Start planning) on the panel in place of the form
+    hold: function (node) { body.replaceChildren(node); },
     // Slides off to the right; then() runs when it's gone
     leave: function (then, ms) {
       root.classList.add('leaving');
