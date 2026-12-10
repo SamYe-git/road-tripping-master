@@ -3,9 +3,9 @@
 // that already has an account gets a code to set a password instead of a second account.
 
 import { el } from './ui.js';
+import { cleanEmail, isEmail } from './email.js';
 import { logIn, signUp, resendSignUp, confirmSignUp, sendReset, verifyReset, setPassword, authError } from './supabase.js';
 
-var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 var MIN_PASSWORD = 8;
 var RESEND_S = 30;
 var ERR = {
@@ -210,8 +210,9 @@ export function authForm(opts) {
 
   // Checks the email and the password; returns the address, or null after showing what's wrong
   function checked(isNew) {
-    var address = email.value.trim();
-    if (!EMAIL_RE.test(address)) { say(loginErr, ERR.email, email); email.focus(); return null; }
+    var address = cleanEmail(email.value);
+    email.value = address; // autofill or a CJK keyboard may add full-width or invisible characters
+    if (!isEmail(address)) { say(loginErr, ERR.email, email); email.focus(); return null; }
     say(loginErr, '', email);
     if (!password.value) { say(loginErr, ERR.password, password); password.focus(); return null; }
     if (isNew && password.value.length < MIN_PASSWORD) { say(loginErr, ERR.short, password); password.focus(); return null; }
@@ -266,14 +267,15 @@ export function authForm(opts) {
 
   forgotBtn.addEventListener('click', function () {
     view('forgot');
-    forgotEmail.value = email.value.trim();
+    forgotEmail.value = cleanEmail(email.value);
     forgotEmail.focus();
   });
 
   forgot.addEventListener('submit', async function (e) {
     e.preventDefault();
-    var address = forgotEmail.value.trim();
-    if (!EMAIL_RE.test(address)) { say(forgotErr, ERR.email, forgotEmail); forgotEmail.focus(); return; }
+    var address = cleanEmail(forgotEmail.value);
+    forgotEmail.value = address;
+    if (!isEmail(address)) { say(forgotErr, ERR.email, forgotEmail); forgotEmail.focus(); return; }
     say(forgotErr, '', forgotEmail);
     busy(sendResetBtn, true, 'Sending…');
     var sent = false;

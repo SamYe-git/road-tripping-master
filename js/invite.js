@@ -9,8 +9,8 @@ import { listMembers, listInvites, addInvite, cancelInvite, logActivity } from '
 import { sendInvite, userName } from './supabase.js';
 import { trip } from './planner.js';
 import { sharePanel } from './share.js';
+import { cleanEmail, isEmail } from './email.js';
 
-var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 var SEND_ERR = 'Couldn’t send the invite. Check your connection, then try again.';
 
 var membersEl = document.getElementById('members');
@@ -138,9 +138,9 @@ function openInvite() {
 
   form.addEventListener('submit', async function (e) {
     e.preventDefault();
-    var address = input.value.trim().toLowerCase();
+    var address = cleanEmail(input.value);
     status.replaceChildren();
-    if (!EMAIL_RE.test(address)) { showErr('That doesn’t look like an email.'); input.focus(); return; }
+    if (!isEmail(address)) { showErr('That doesn’t look like an email.'); input.focus(); return; }
     if (members.some(function (m) { return String(m.email).toLowerCase() === address; })) {
       showErr('Already on this trip.');
       input.focus();
