@@ -11,6 +11,10 @@ All loaded from a CDN with an exact pinned version; no build step.
 
 3D models: Kenney Car Kit (CC0), kenney.nl
 
+## User test
+
+Selene tried the live site and found the watercolor map hard to read; she wanted something clearer, like Apple Maps. The map now opens on Stadia's Alidade Smooth tiles (light, with clear town and highway names), and the watercolor look is still there behind a Clean / Watercolor toggle on the map, remembered per browser (commit [312b9fb](https://github.com/SamYe-git/road-tripping-master/commit/312b9fbd47ef7706d57068c30a60cfc81c866101)).
+
 ## The required question
 
 > Pick one piece of AI output you did not accept as-is. What did it give you, what did you change, and how did you know it needed changing? Point at the commit.
