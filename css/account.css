@@ -1,10 +1,12 @@
-/* Sign in, the account corner of the top bar, avatars, My trips cards, and the states in place of a trip */
+/* Sign in and its form, the account corner of the top bar, avatars, My trips cards, and the states in place of a trip */
 
 /* Sign in: a centered card */
 .signin { display: grid; place-items: start center; min-height: calc(100dvh - var(--topbar-h)); padding: calc(var(--space) * 6) calc(var(--space) * 2); }
 .signin-card { display: flex; flex-direction: column; gap: calc(var(--space) * 2); width: 100%; max-width: 440px; padding: calc(var(--space) * 3); background: var(--paper-raised); border-radius: var(--radius); box-shadow: var(--shadow-2); }
 .signin-card .page-title { margin: 0; }
-.signin-form { display: flex; flex-direction: column; gap: calc(var(--space) * 2); }
+.auth, .auth-form { display: flex; flex-direction: column; gap: calc(var(--space) * 2); }
+.auth .btn-primary, .auth .btn-secondary { width: 100%; min-height: 44px; }
+.auth-link { align-self: flex-start; margin-left: calc(var(--space) * -1.5); font-size: var(--t-small); }
 .code { margin: 0; padding: 0; border: 0; min-width: 0; }
 .code legend { padding: 0; margin-bottom: calc(var(--space) / 2); }
 .code-boxes { display: flex; gap: var(--space); }

@@ -55,29 +55,12 @@
 </header>
 
 <main>
-    <!-- Sign in: email, Send code, then six code boxes -->
+    <!-- Sign in: the sign-in form (js/authform.js): Log in, Sign up, Forgot password? -->
     <section class="signin" id="signin" aria-labelledby="signinTitle" hidden>
       <div class="signin-card">
         <p class="logo"><span>Road</span> <span>Tripping Master</span></p>
         <h1 class="page-title" id="signinTitle" tabindex="-1">Sign in</h1>
-        <p class="hint" id="signinWhy" hidden></p>
-        <form class="signin-form" id="emailForm" novalidate>
-          <div class="field">
-            <label class="label" for="email">Email</label>
-            <input id="email" type="email" autocomplete="email" inputmode="email" aria-describedby="emailErr">
-            <p class="err" id="emailErr" hidden></p>
-          </div>
-          <button type="submit" class="btn-primary" id="sendBtn">Send code</button>
-        </form>
-        <form class="signin-form" id="codeForm" novalidate hidden>
-          <p class="hint" id="codeSent" role="status"></p>
-          <fieldset class="code">
-            <legend class="label">6-digit code</legend>
-            <div class="code-boxes" id="codeBoxes"></div>
-          </fieldset>
-          <p class="err" id="codeErr" role="alert" hidden></p>
-          <button type="submit" class="btn-primary" id="verifyBtn">Verify</button>
-        </form>
+        <div id="signinForm"></div>
       </div>
     </section>
 

@@ -1,11 +1,11 @@
 // Inviting and the trip's members: the avatars in the top bar, and the Invite modal (email, Send invite, the
 // member list with "Joined" or "Invited · Cancel"). Inviting adds an invites row (RLS: members only), then asks
-// Supabase Auth to email that address a sign-in code; accept_invites() adds the person when they sign in with
-// it. No email is sent from our own code.
+// Supabase Auth to email that address (its sign-in-code email, whose template says: sign up with this email);
+// accept_invites() adds the person when they sign in with it. No email is sent from our own code.
 
 import { el, avatar, avatarRow, warnBox, toast, modal } from './ui.js';
 import { listMembers, listInvites, addInvite, cancelInvite, logActivity } from './data.js';
-import { sendCode, userName } from './supabase.js';
+import { sendInvite, userName } from './supabase.js';
 import { trip } from './planner.js';
 
 var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -117,13 +117,13 @@ function openInvite() {
     load();
   }
 
-  // Emails the sign-in code; the invite row is already there, so Retry only sends the email again
+  // Emails the invite; the invite row is already there, so Retry only sends the email again
   async function email(address) {
     try {
-      await sendCode(address);
+      await sendInvite(address);
     } catch (e) {
       status.replaceChildren(warnBox(e.status === 429
-        ? 'Invited, but the email didn’t go out: too many codes for now. Try again in a minute.'
+        ? 'Invited, but the email didn’t go out: too many emails for now. Try again in a minute.'
         : 'Invited, but the email didn’t go out. Check your connection, then try again.', function () {
         status.replaceChildren();
         email(address);

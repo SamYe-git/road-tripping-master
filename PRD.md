@@ -140,7 +140,7 @@ Layout (desktop): top bar, day cards on the left, map in the center, copilot dra
 
 ### 5. Collaboration
 
-- **Invite** (editors): type an email. The app adds a row to `invites` and asks Supabase Auth to email that address (Supabase's sign-in-code email, whose template says "Sam invited you to a road trip. Open Road Tripping Master and **Sign up** with this email."; a Supabase Auth email through Gmail SMTP; no email code of my own and no `api/invite.js`). That email makes an account without a password, so their Sign up goes through "Email already has an account" and sets a password with a code. When that person signs in with that email, `accept_invites()` adds them to the trip, so it is in their My trips. Every editor can change everything, including inviting others. Members list shows invited-but-not-joined emails with **Cancel invite**.
+- **Invite** (editors): type an email. The app adds a row to `invites` and asks Supabase Auth to email that address (Supabase's sign-in-code email, whose template says "You're invited to a road trip. Open Road Tripping Master and **Sign up** with this email."; a Supabase Auth email through Gmail SMTP; no email code of my own and no `api/invite.js`). That email makes an account without a password, so their Sign up goes through "Email already has an account" and sets a password with a code. When that person signs in with that email, `accept_invites()` adds them to the trip, so it is in their My trips. Every editor can change everything, including inviting others. Members list shows invited-but-not-joined emails with **Cancel invite**.
 - **Share view link** (viewers): turn on to get a link with a random id. Anyone with it sees the plan and map, read-only, without signing in. Turning it off makes the link show "This trip isn't shared." **New link** replaces the id.
 - Editing a different stop at the same time as someone else never loses either change (one row per stop).
 
@@ -203,7 +203,7 @@ Layout (desktop): top bar, day cards on the left, map in the center, copilot dra
 | OpenRouter model and my own key with a credit limit | Model: `google/gemini-3.8-flash`. Key in Vercel (Development). TODO: Production key, credit limit |
 | Stadia Maps account, domain registered | TODO |
 | Test trip: Austin, TX → Boston, MA | Have |
-| Supabase Auth: Email provider with password and **Confirm email** on; the **Confirm signup** and **Reset password** templates send `{{ .Token }}` (the 6-digit code), not a link; the **Magic link** template is the invite text | TODO (dashboard) |
+| Supabase Auth: Email provider with password and **Confirm email** on; the **Confirm signup** and **Reset password** templates send `{{ .Token }}` (the 6-digit code), not a link; the **Magic link** template is the invite text, and the **Confirm signup** text also says "Invited to a trip? Sign up on Road Tripping Master with this email." (Supabase sends that one when the invited address has no account yet) | TODO (dashboard) |
 
 ## States
 

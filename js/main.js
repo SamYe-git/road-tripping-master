@@ -191,8 +191,8 @@ function go(h) {
   else location.hash = h;
 }
 
-// Signed in with the code: a trip planned while signed out is saved and opened; otherwise the page that
-// asked for sign-in, or My trips
+// Signed in (Log in, a confirmed Sign up or a new password): a trip planned while signed out is saved and
+// opened; otherwise the page that asked for sign-in, or My trips
 function signedIn() {
   offerMove();
   var next = afterSignIn || '#/trips';
