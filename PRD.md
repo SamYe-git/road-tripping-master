@@ -31,6 +31,9 @@ Built from my Mini Project 3 (`SamYe-git/road-trip-planner`, copied in the first
 | (not in proposal) | **Drag to reorder with pointer events**, not HTML5 drag-and-drop | HTML5 drag-and-drop doesn't work with touch, and stops must be movable on a phone. |
 | Watercolor map tiles | **Clean (Stadia Alidade Smooth) by default, watercolor optional** (a Clean / Watercolor toggle on the map) | User test: Selene found the watercolor map hard to read. |
 | (not in proposal) | **Route colored by day by cutting OSRM's one route shape at each stop** | Asking OSRM for every turn (`steps=true`) to get per-leg shapes makes a much larger response; the overview shape already passes through every stop. |
+| Weather at arrival (PROPOSAL draft) | **Dropped** before the proposal was submitted (2026-11-22) | Cut to keep the proposal at five features. |
+| Today page, all of Feature 6 (PRD) | **First part built** (2026-12-10): the Today page with which day it is, "days to go" before and a summary after the trip, my location while the page is visible, time left today, the Next stop with Navigate, and the rest of today's stops. Reached stops, the full bottom bar, swipe to remove, the location dot on a map and opening on Today on phones moved to **Later** | Not built by the 12/11 submission; planned next. |
+| Driving log, Feature 7 (PRD) | **Moved to Later** (2026-12-10), with Driving now / Swap driver on Today and the copilot's on-the-road mode | Not built by the 12/11 submission; planned next. |
 
 ## Course requirements (checklist)
 
@@ -48,10 +51,10 @@ Built from my Mini Project 3 (`SamYe-git/road-trip-planner`, copied in the first
 3. **My trips**: list of trips I'm a member of, and New trip.
 4. **Plan** (desktop first, also works on phone): day cards, map, copilot drawer.
 5. **Today** (phone first): what's left of today.
-6. **Driving log**.
+6. **Driving log** (Later).
 7. **Shared view** (view-only link, no sign-in).
 
-On a phone, a trip opens on **Today** when the trip is in progress, otherwise on **Plan**.
+On a phone, a trip opens on **Today** when the trip is in progress, otherwise on **Plan**. (Later)
 
 ## Features
 
@@ -122,7 +125,7 @@ Layout (desktop): top bar, day cards on the left, map in the center, copilot dra
 
 - A drawer from the right, opened by the **Copilot** button. **Private**: my chat with it for this trip is saved, and only I can read it.
 - **Plan mode:** the first request builds the whole trip. Follow-ups change it: "night 2 somewhere with BBQ", "add a day at the Smokies", "make it 4 days".
-- **On the road:** it does not get my live location. It gets the trip's progress from the plan: the last reached stop (with its `reached_at`), the current leg and the next stop, plus the remaining plan, and only changes what's ahead: "we're 2 hours behind, where do we sleep tonight?", "somewhere to eat in the next hour?".
+- **On the road** (Later): it does not get my live location. It gets the trip's progress from the plan: the last reached stop (with its `reached_at`), the current leg and the next stop, plus the remaining plan, and only changes what's ahead: "we're 2 hours behind, where do we sleep tonight?", "somewhere to eat in the next hour?".
 - **Drafts:** every change it proposes is a draft. The map shows the draft route dashed, the day list shows the draft's days (read only) with the changed days highlighted, and its "what changed" list shows on top. The last day's overnight is the destination, so a follow-up that drops days ends the trip earlier. **Adopt** writes it to the shared trip; **Discard** drops it. If someone else changed the trip after the draft was made, Adopt says "Alex changed the trip since this draft. Make a new one?" with **Regenerate**.
 - **The model never decides drive times.** It returns place names; my code finds each place with Photon and computes every leg with OSRM. Days over the limit are shown in red, not hidden.
 - Only helps with road trips. Anything else: "I can only help plan this road trip."
@@ -149,6 +152,8 @@ Layout (desktop): top bar, day cards on the left, map in the center, copilot dra
 
 ### 6. Today page (phone first)
 
+First part built; reached stops, the bottom bar, swipe to remove and Driving now are under Later.
+
 - Asks for the phone's location when opened and when the app comes back to the front. My live location is used only for: time left today, where my current coordinates, rounded to 4 decimals, are sent only to OSRM as the route's first point, at most once every 2 minutes and only when I've moved more than 0.5 mi since the last call; the spot saved in `drive_log` at a driver swap or Park (see Driving log), so the log can name the place and measure miles; and **Use my location** on the Plan page (one reading, sent only to reverse lookup: Photon `/reverse`, or `api/geocode.js` when Photon fails). It is never stored anywhere else; never sent to Supabase (except `drive_log`), OpenRouter, Geoapify (except that reverse lookup) or any other service; and never shared with other members.
 - From top to bottom:
   1. Tonight's stop in big type, then "3 h 20 m · 210 mi left today", and a progress bar for the day.
@@ -160,7 +165,7 @@ Layout (desktop): top bar, day cards on the left, map in the center, copilot dra
 - Before the trip starts: "3 days to go" and Day 1's overview. After the last day: a trip summary (days, miles, hours per driver).
 - Location refused: the page still works, without "left today" and auto-reached; a note says "Turn on location to see what's left of today."
 
-### 7. Driving log
+### 7. Driving log (Later)
 
 - **Swap driver** (Today page): pick a name from the trip's drivers. Saves the time and my location.
 - **Park** ends the current drive (at a stop for the night or a long break), so the night isn't counted as driving.
@@ -217,7 +222,7 @@ Layout (desktop): top bar, day cards on the left, map in the center, copilot dra
 | **Loading** | Copilot: "Planning…", Send disabled, a typing line in the chat. Routes: day cards show a loading line, map keeps the last route. Search: "Searching…" in the list. |
 | **Ideal** | Day cards with hours bars under the limit, map with the colored route, no warnings. |
 | **Over the limit / late arrival** | That day's bar is red with the warning text and **Ask copilot to fix**. Still shown, never hidden. |
-| **Invalid input** (nothing is sent) | Empty copilot message: "Type what you want the copilot to do." Over 400 characters: "Keep it under 400 characters." Daily limit outside 1 to 14 h, or no driver names when swapping: refused with a message by the field. Invite to an address that isn't an email: "That doesn't look like an email." Search under 3 letters: no request. Sign in: an address that isn't an email: "That doesn't look like an email."; empty password: "Type your password."; a new password under 8 characters: "Use at least 8 characters."; a code that isn't 6 digits: Verify stays disabled. |
+| **Invalid input** (nothing is sent) | Empty copilot message: "Type what you want the copilot to do." Over 400 characters: "Keep it under 400 characters." Daily limit outside 1 to 14 h, or no driver names when swapping (Later): refused with a message by the field. Invite to an address that isn't an email: "That doesn't look like an email." Search under 3 letters: no request. Sign in: an address that isn't an email: "That doesn't look like an email."; empty password: "Type your password."; a new password under 8 characters: "Use at least 8 characters."; a code that isn't 6 digits: Verify stays disabled. |
 | **Error: sign in** | On the form, by the button: "Wrong email or password."; "That code didn't work. Check it or send a new one."; "Too many tries. Wait a minute and try again."; "Can't reach the sign-in service. Check your connection." The form keeps what I typed. |
 | **No results** | Search: "No places found for '…'. Try a city or address." Find along the road: "No {category} near the road." (on a road longer than 150 miles: "No {category} near the road in the first 150 miles.") Copilot place not found: that stop is flagged "Couldn't find '…'. Pick it on the map or search." |
 | **Error: copilot** | "The copilot isn't answering. You can still plan by hand." Bad JSON twice: "The copilot didn't understand. Try rewording." The plan is unchanged. |
@@ -245,9 +250,9 @@ Layout (desktop): top bar, day cards on the left, map in the center, copilot dra
 10. Both windows: open the copilot in one, make a draft; change a stop in the other; Adopt in the first: the conflict message.
 11. Turn on the view link, open it signed out: read-only plan. Turn it off and reload: "This trip isn't shared."
 12. Signed in as a third account, open the trip's URL: "You don't have access to this trip." In the Supabase SQL editor, as that user, selecting from `stops` returns no rows of that trip.
-13. On a phone (or DevTools sensors set to a point on the route): Today shows tonight's stop, time left and the next stop. Move the location to within 1 km of the next stop: it's marked reached.
-14. Swap driver to Alex, wait, Park: the Driving log shows Alex's hours and miles for today.
-15. Copilot on the road: with a stop mid-route marked reached, ask "we're 2 hours behind, where do we sleep tonight?": only the remaining days change.
+13. On a phone (or DevTools sensors set to a point on the route): Today shows tonight's stop, time left and the next stop. Move the location to within 1 km of the next stop: it's marked reached. (Later)
+14. Swap driver to Alex, wait, Park: the Driving log shows Alex's hours and miles for today. (Later)
+15. Copilot on the road: with a stop mid-route marked reached, ask "we're 2 hours behind, where do we sleep tonight?": only the remaining days change. (Later)
 
 ## Out of scope
 
@@ -264,7 +269,13 @@ Layout (desktop): top bar, day cards on the left, map in the center, copilot dra
 - Roles (viewer-only members, owner who can remove people).
 - Photos or notes per stop, a trip journal after the trip.
 - Copilot searches real places by category (e.g. BBQ near night 2) through api/places.js and picks 3 with reasons.
-- On-the-road mode (trip progress from reached stops) comes with the Today page.
+- Today: reached stops (within 1 km, or **Mark reached**), seen live by other members. Not built by the 12/11 submission; planned next.
+- Today: the full bottom bar (**+ Add stop**, **Copilot**, **Map**). Not built by the 12/11 submission; planned next.
+- Today: swipe left to remove a stop. Not built by the 12/11 submission; planned next.
+- Today: my location as a dot on a full-screen map. Not built by the 12/11 submission; planned next.
+- Today: a trip opening on Today on phones while it is in progress. Not built by the 12/11 submission; planned next.
+- Driving log (Feature 7): Driving now, Swap driver, Park, and the log page with totals per driver. Not built by the 12/11 submission; planned next.
+- Copilot on the road (trip progress from reached stops, Check 15). Not built by the 12/11 submission; planned next.
 
 ## Build order
 
@@ -276,9 +287,9 @@ Each step is its own set of commits, tested before the next.
 4. Day grouping, daily limit, warnings.
 5. Supabase: auth, tables, RLS, My trips, saving stops.
 6. Copilot: `api/copilot.js`, drawer, drafts, Adopt.
-7. Collaboration: invites + email, Realtime, activity, view link.
-8. Today page + location.
-9. Driving log.
+7. Collaboration: invites + email, Realtime, activity, view link. ✓ Built
+8. Today page + location. ✓ Built (first part)
+9. Driving log. (Later)
 10. Intro: 3D drive with Three.js (low-poly car in a chase view, endless road, traffic, Start into the cockpit, glovebox map), drawn fallback.
 11. Landing: parked car and sign-in billboard, email and password (sign up and reset by code), pulling out into the drive, drawn side view.
 12. Tests, user test, README.
