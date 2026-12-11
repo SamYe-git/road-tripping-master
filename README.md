@@ -1,15 +1,46 @@
-# road-tripping-master
+# Road Tripping Master
+
+Road Tripping Master turns a road trip into a day-by-day plan with real drive times: you describe the trip to an AI copilot or build it stop by stop, the friends in the car edit the same plan from their own phones, and on the road it shows what's left of today.
+
+**Live:** https://road-tripping-master.vercel.app
+
+## Who it's for
+
+Me, Sam Ye, and the friends I road-trip with <!-- TODO Sam: names -->. We need to plan a multi-day drive together, with days that fit how long we want to drive each day, and to change the plan on the road.
+
+## How to use it
+
+1. Open the live link. You land beside a road: a red van parked by a billboard with the sign-in form (on a phone, a drawn version). **Skip intro** at the top right, or Esc, goes straight to the planner.
+2. **Sign up** with your email and a password, then type the 6-digit code from the email. Next time, **Log in**; if you forget the password, **Forgot password?** sends a code. After signing in, the van pulls out: drive it with the arrow keys and press **Start planning**.
+3. On **My trips**, open **New trip**, or type where you want to go and press **Ask the copilot**.
+4. To plan by hand, type a **Start** and a **Destination** (pick from the suggestions), set **Leave** and press **Plan trip**. Each day card shows its drive time, miles and arrival times, and turns red when a day is over your daily limit.
+5. Add stops with **Search any place** on the map, by clicking the map, or with **+** between two stops (**Search a place** or **Find along the road**: gas, food, coffee, hotels and more). Drag a stop to move it, and make it a **Stay** to end the day there. Click the trip name to change its name, leave time, daily driving limit and drivers.
+6. Or open **Copilot ✦** and ask, for example, "Austin to Boston, max 8 hours a day". Its plan shows as a draft (dashed on the map): **Adopt** it or **Discard** it.
+7. **Invite** a friend by email: they sign up with that address and the trip appears in their My trips. Changes show up live for both of you, with the newest one ("Alex added Nashville · 2 min ago") at the top of the day list. In the same panel, **Share view link** gives a read-only link anyone can open.
+8. On the road, open **Today**: before the trip it counts the days to go; during it, it shows tonight's stop, what's left of today (when you allow location) and the next stop with **Navigate** to Google Maps.
+
+## What I learned
+
+- Free public servers can fail under load: Overpass refused or timed out on route searches, so Find along the road moved to Geoapify Places behind my own `api/places.js` ([0413452](https://github.com/SamYe-git/road-tripping-master/commit/04134529ff13e293fb4edbcc8fae943d374d5db8)).
+- A request with no time limit can freeze a page: Photon sometimes hung, so every search now gives up after 6 s and falls back to Geoapify ([3733e16](https://github.com/SamYe-git/road-tripping-master/commit/3733e163a152ea9f65b682057c8fbe2f97442856)).
+- HTML5 drag-and-drop doesn't work with touch, so moving stops on a phone needed pointer events ([f04134c](https://github.com/SamYe-git/road-tripping-master/commit/f04134c2bb598f5e35ccdc2280b013b45902bb1e)).
+- A service can need something I don't have: Resend needed a verified custom domain, so invites and sign-in codes became Supabase Auth emails sent through Gmail SMTP ([eaefdb0](https://github.com/SamYe-git/road-tripping-master/commit/eaefdb022b5561af2aff4cc27e0bf5620759f82d)).
+- Input that looks right can still fail a check: autofill and CJK keyboards can put a full-width ＠ or invisible characters into an email field, so the form now cleans the address before checking it ([b434520](https://github.com/SamYe-git/road-tripping-master/commit/b434520ee6ca818f9fb2a39833ad66c154e916dd)).
 
 ## Libraries
 
 All loaded from a CDN with an exact pinned version; no build step.
 
 - **Leaflet 1.9.4**: the map, pins and route lines.
-- **@supabase/supabase-js 2.45.4**: sign-in with an email code, the database, Realtime.
+- **@supabase/supabase-js 2.45.4**: sign-in with email and password (sign-up and password reset confirmed by an emailed 6-digit code), the database, Realtime.
 - **Three.js 0.160.0**: the 3D intro drive (little red car, endless road, traffic, cockpit, glovebox map). Loaded only when the intro runs, so the planner never downloads it.
 - **Google Fonts**: Bodoni Moda, DM Sans, IBM Plex Mono.
 
 3D models: Kenney Car Kit (CC0), kenney.nl
+
+## Tests
+
+<!-- TODO Sam -->
 
 ## User test
 
