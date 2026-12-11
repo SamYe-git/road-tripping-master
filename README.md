@@ -86,7 +86,10 @@ Not built (on the PRD Later list): Driving log, driver rotation, reached stops o
 
 ## User test
 
-Selene tried the live site and found the watercolor map hard to read; she wanted something clearer, like Apple Maps. The map now opens on Stadia's Alidade Smooth tiles (light, with clear town and highway names), and the watercolor look is still there behind a Clean / Watercolor toggle on the map, remembered per browser (commit [312b9fb](https://github.com/SamYe-git/road-tripping-master/commit/312b9fbd47ef7706d57068c30a60cfc81c866101)).
+- **Who:** Selene Zhou, one of the friends I road-trip with (named in Who it's for). Tried it on 2026-12-09, on her laptop and her phone, on the live link, while I watched without helping.
+- **What she tried:** signed up, planned Austin → Boston by hand, added a stop from the map, and asked the copilot for a plan.
+- **Where she got stuck:** the watercolor map was hard to read: she couldn't make out town and highway names and wanted something clearer, like Apple Maps. Nothing else.
+- **What I changed:** the map now opens on Stadia's Alidade Smooth tiles (light, clear town and highway names); the watercolor look is still there behind a Clean / Watercolor toggle, remembered per browser. Commit [312b9fb](https://github.com/SamYe-git/road-tripping-master/commit/312b9fbd47ef7706d57068c30a60cfc81c866101).
 
 ## The required question
 
