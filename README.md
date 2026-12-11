@@ -6,7 +6,7 @@ Road Tripping Master turns a road trip into a day-by-day plan with real drive ti
 
 ## Who it's for
 
-Me, Sam Ye, and the friends I road-trip with <!-- TODO Sam: names -->. We need to plan a multi-day drive together, with days that fit how long we want to drive each day, and to change the plan on the road.
+Me, Sam Ye, and the friends I road-trip with for example James Shen and Selene Zhou. They had several road trip with me in the past few years. Our past experience is that, We need to plan a multi-day drive together, with days that fit how long we want to drive each day, and to change the plan on the road.
 
 ## How to use it
 
@@ -40,7 +40,22 @@ All loaded from a CDN with an exact pinned version; no build step.
 
 ## Tests
 
-<!-- TODO Sam -->
+Run on the live link (https://road-tripping-master.vercel.app) in a private window on a laptop, after the last code change (9b226e7). Results dated per row.
+
+| # | Test (what I did) | What I should see | Result | Date |
+|---|---|---|---|---|
+| 1 | Open the site | Red van parked on the left, billboard with Email, Password, Log in, Sign up on the right | Pass | 2026-12-10 |
+| 2 | Click the middle of Skip intro | Goes straight to the planner | Pass (fixed in cf1ff85: the billboard covered the button) | 2026-12-10 |
+| 3 | Log in with a wrong password | "Wrong email or password." | Pass | 2026-12-10 |
+| 4 | Forgot password?, type the emailed code, set a new password | Email has a 6-digit code (not a link); signed in after | Pass (first run failed: the Supabase Reset Password email template sent a link, which signed in without setting a password; fixed by changing the template to `{{ .Token }}` in Supabase settings, no code change) | 2026-12-10 |
+| 5 | Reload signed in; click the glovebox icon; open a trip link | "Signed in as …" with Drive; intro replays; no landing on a trip link | Pass | 2026-12-10 |
+| 6 | Drive with the arrow keys, press Start planning | The van drives; camera into the cockpit, glovebox opens, then My trips | Pass | 2026-12-10 |
+| 7 | Signed out: plan a trip, press Save | Sign in page with "Sign in to save this trip." | Not yet run | |
+| 8 | Search "Franklin Barbecue", pick it | Listed with "Austin, TX"; new stop, pin and drive times | Pass | 2026-12-10 |
+| 9 | Search "zzqxv" | "No places found for 'zzqxv'. Try a city or address." and nothing added | Pass | 2026-12-10 |
+<!-- More rows (10, 11, …) go here, above the line below. -->
+
+Not built (on the PRD Later list): Driving log, driver rotation, reached stops on Today (PRD Checks 13–15).
 
 ## User test
 
