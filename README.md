@@ -16,7 +16,7 @@ Me, Sam Ye, and the friends I road-trip with, for example James Shen and Selene 
 4. To plan by hand, type a **Start** and a **Destination** (pick from the suggestions), set **Leave** and press **Plan trip**. Each day card shows its drive time, miles and arrival times, and turns red when a day is over your daily limit.
 5. Add stops with **Search any place** on the map, by clicking the map, or with **+** between two stops (**Search a place** or **Find along the road**: gas, food, coffee, hotels and more). Drag a stop to move it, and make it a **Stay** to end the day there. Click the trip name to change its name, leave time, daily driving limit and drivers.
 6. Or open **Copilot ✦** and ask, for example, "Austin to Boston, max 8 hours a day". Its plan shows as a draft (dashed on the map): **Adopt** it or **Discard** it.
-7. **Invite** a friend by email: they sign up with that address and the trip appears in their My trips. Changes show up live for both of you, with the newest one ("Alex added Nashville · 2 min ago") at the top of the day list. In the same panel, **Share view link** gives a read-only link anyone can open.
+7. **Invite** a friend by email: they sign up with that address and the trip appears in their My trips. Changes appear for the other person when they reload the page (live updates without a reload are on the Later list), with the newest one ("Alex added Nashville · 2 min ago") at the top of the day list. In the same panel, **Share view link** gives a read-only link anyone can open.
 8. On the road, open **Today**: before the trip it counts the days to go; during it, it shows tonight's stop, what's left of today (when you allow location) and the next stop with **Navigate** to Google Maps.
 
 ## What I learned
