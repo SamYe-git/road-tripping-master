@@ -9,6 +9,7 @@ export function el(tag, cls, text) {
 
 // Line icons (24 × 24, 1.75px stroke, drawn in currentColor)
 var ICONS = {
+  car: ['M2 16v-3.5L4.5 8h9l4 4.5H21a1 1 0 0 1 1 1V16', 'M6.5 16a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0', 'M15.5 16a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0', 'M9.5 16h6'],
   bed: ['M3 6v13', 'M3 15h18v4', 'M21 15v-2a3 3 0 0 0-3-3h-8v5', 'M6.5 12.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z'],
   plus: ['M12 5v14', 'M5 12h14'],
   flag: ['M5 21V4', 'M5 4h12l-2.5 4.5L17 13H5'],

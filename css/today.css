@@ -11,6 +11,14 @@
 .today-data { margin: 0; font-family: var(--font-data); font-size: var(--t-body); font-variant-numeric: tabular-nums; }
 .today-note { margin: var(--space) 0 0; padding: var(--space) calc(var(--space) * 1.5); font-size: var(--t-small); background: var(--warn-bg); border-left: 3px solid var(--warn); border-radius: var(--radius-sm); }
 .today-note[hidden] { display: none; }
+.today-ahead { display: flex; flex-direction: column; gap: calc(var(--space) * 1.5); }
+.today-bar { margin: var(--space) 0 calc(var(--space) * 1.5); }
+.today-bar .hours-fill { background: var(--suv-red); }
+.today-car { position: absolute; top: 50%; display: grid; place-items: center; width: 28px; height: 28px; color: var(--ink); background: var(--paper-raised); border: 2px solid var(--suv-red); border-radius: var(--radius-pill); box-shadow: var(--shadow-1); transform: translate(-50%, -50%); }
+.today-next { display: flex; flex-direction: column; gap: calc(var(--space) / 2); padding: calc(var(--space) * 2); background: var(--paper-raised); border-radius: var(--radius); box-shadow: var(--shadow-1); }
+.today-next .label, .today-next .where { margin: 0; }
+.today-next-name { margin: 0; font: 600 20px var(--font-ui); overflow-wrap: anywhere; }
+.today-go { display: flex; align-items: center; justify-content: center; min-height: 44px; margin-top: var(--space); text-decoration: none; }
 .today-stops { display: flex; flex-direction: column; margin-top: calc(var(--space) * 2); padding: var(--space) calc(var(--space) * 2); background: var(--paper-raised); border-radius: var(--radius); box-shadow: var(--shadow-1); }
 .today-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: calc(var(--space) * 1.5); margin-top: calc(var(--space) * 2); }
 .today-card { display: flex; flex-direction: column; gap: calc(var(--space) / 2); padding: calc(var(--space) * 2); background: var(--paper-raised); border-radius: var(--radius); box-shadow: var(--shadow-1); }

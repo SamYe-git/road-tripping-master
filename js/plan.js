@@ -284,6 +284,38 @@ export function todayOf(days, now) {
   return { phase: 'during', index: index };
 }
 
+var KM_PER_MI = 1.609344;
+var ROUTE_EVERY_MS = 2 * 60 * 1000; // AGENTS.md rule 15: at most one OSRM call with my position every 2 minutes,
+var ROUTE_AFTER_MI = 0.5;           // and only after moving more than 0.5 mi
+
+// Straight-line distance in km between two { lat, lon } (haversine)
+export function distanceKm(a, b) {
+  var r = Math.PI / 180;
+  var dLat = (b.lat - a.lat) * r, dLon = (b.lon - a.lon) * r;
+  var h = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+// A position rounded to 4 decimals (about 11 m), the only form sent to OSRM
+export function round4(p) {
+  return { lat: Math.round(p.lat * 1e4) / 1e4, lon: Math.round(p.lon * 1e4) / 1e4 };
+}
+
+// May the Today page call OSRM with my position pos (ms now)? Yes for the first call; after that only 2 minutes
+// or more after the last call (last: { at, pos }) and more than 0.5 mi from where it was made.
+export function shouldRoute(last, pos, now) {
+  if (!last) return true;
+  return now - last.at >= ROUTE_EVERY_MS && distanceKm(last.pos, pos) / KM_PER_MI > ROUTE_AFTER_MI;
+}
+
+// The stops still ahead today: indexes of the day's stops after the last one reached (never the trip's start)
+export function aheadToday(day, stops) {
+  var list = day.stops.map(function (x) { return x.i; }).filter(function (i) { return i > 0; });
+  var last = -1;
+  list.forEach(function (i, k) { if (stops[i].reached_at) last = k; });
+  return list.slice(last + 1);
+}
+
 // ---------- Best gap ----------
 
 // The gap where a new place adds the least drive time. table is an OSRM duration matrix over the
@@ -316,6 +348,11 @@ export function validStops(list) {
 var MAPS_URL = 'https://www.google.com/maps/dir/?api=1&travelmode=driving';
 
 function ll(s) { return s.lat + ',' + s.lon; }
+
+// Directions to one stop from wherever the phone is (no origin: Google Maps uses its own location)
+export function navigateUrl(s) {
+  return MAPS_URL + '&destination=' + encodeURIComponent(ll(s));
+}
 
 export function legUrl(a, b) {
   return MAPS_URL + '&origin=' + encodeURIComponent(ll(a)) + '&destination=' + encodeURIComponent(ll(b));
