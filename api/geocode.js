@@ -39,7 +39,12 @@ function placeOf(r, byAddress) {
 // Geoapify's results for one request, keeping only those with a position. Throws on any failure.
 async function geocode(path, params, key, byAddress) {
   const url = GEOAPIFY_URL + path + '?' + params + '&lang=en&format=json&apiKey=' + encodeURIComponent(key);
-  const response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+  let response;
+  try {
+    response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+  } catch {
+    throw new Error('Geoapify unreachable');
+  }
   if (!response.ok) throw new Error('Geoapify HTTP ' + response.status);
   const data = await response.json();
   if (!data || !Array.isArray(data.results)) throw new Error('Geoapify sent no results list');

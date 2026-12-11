@@ -49,7 +49,12 @@ async function placesNear(categories, p, key) {
     '&filter=circle:' + p.lon + ',' + p.lat + ',' + RADIUS_M +
     '&limit=' + PER_POINT +
     '&apiKey=' + encodeURIComponent(key);
-  const response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+  let response;
+  try {
+    response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+  } catch {
+    throw new Error('Geoapify unreachable');
+  }
   if (!response.ok) throw new Error('Geoapify HTTP ' + response.status);
   const data = await response.json();
   return Array.isArray(data.features) ? data.features : [];

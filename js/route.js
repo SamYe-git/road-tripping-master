@@ -21,7 +21,12 @@ function coords(list) {
 // Legs (each with its piece of the road as [lon, lat] coordinates) and the total for the given stops.
 // Throws on a failed request.
 export async function getRoute(list) {
-  var response = await fetch(OSRM_URL + coords(list) + '?overview=full&geometries=geojson');
+  var response;
+  try {
+    response = await fetch(OSRM_URL + coords(list) + '?overview=full&geometries=geojson');
+  } catch (e) {
+    throw new Error('OSRM unreachable');
+  }
   if (!response.ok) throw new Error('OSRM HTTP ' + response.status);
   var data = await response.json();
   if (data.code !== 'Ok') throw new Error('OSRM code ' + data.code);
@@ -36,7 +41,12 @@ export async function getRoute(list) {
 // Drive times (s) between every pair of the given places: durations[from][to], null when there is no road.
 // Throws on a failed request.
 export async function getTable(list) {
-  var response = await fetch(TABLE_URL + coords(list) + '?annotations=duration');
+  var response;
+  try {
+    response = await fetch(TABLE_URL + coords(list) + '?annotations=duration');
+  } catch (e) {
+    throw new Error('OSRM unreachable');
+  }
   if (!response.ok) throw new Error('OSRM HTTP ' + response.status);
   var data = await response.json();
   if (data.code !== 'Ok') throw new Error('OSRM code ' + data.code);
@@ -45,7 +55,12 @@ export async function getTable(list) {
 
 // The road between two stops as [lon, lat] coordinates. Throws on a failed request.
 export async function getShape(a, b) {
-  var response = await fetch(OSRM_URL + a.lon + ',' + a.lat + ';' + b.lon + ',' + b.lat + '?overview=full&geometries=geojson');
+  var response;
+  try {
+    response = await fetch(OSRM_URL + a.lon + ',' + a.lat + ';' + b.lon + ',' + b.lat + '?overview=full&geometries=geojson');
+  } catch (e) {
+    throw new Error('OSRM unreachable');
+  }
   if (!response.ok) throw new Error('OSRM HTTP ' + response.status);
   var data = await response.json();
   if (data.code !== 'Ok') throw new Error('OSRM code ' + data.code);
