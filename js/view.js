@@ -11,7 +11,7 @@ import { readOnlyDays } from './draftview.js';
 import { drawRoute, drawPins, fitRoute } from './map.js';
 
 var LOAD_ERR = 'Couldn’t load this trip. Check your connection.';
-var DRIVE_ERR = 'Couldn’t reach the route service. Check your connection, then try again.';
+var DRIVE_ERR = 'Couldn’t get drive times. Check your connection.';
 
 var listEl = document.getElementById('viewList');
 

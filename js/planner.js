@@ -25,7 +25,7 @@ export var trip = {
   currentId: null             // the trip's id in Supabase, null until it is saved
 };
 
-var DRIVE_ERR = 'Couldn’t reach the route service. Check your connection, then try again. Your stops are still here.';
+var DRIVE_ERR = 'Couldn’t get drive times. Check your connection.';
 
 var tripNameBtn = document.getElementById('tripName');
 var tripNameText = document.getElementById('tripNameText');
