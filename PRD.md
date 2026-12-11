@@ -29,7 +29,7 @@ Built from my Mini Project 3 (`SamYe-git/road-trip-planner`, copied in the first
 | Place search only with Photon | **Photon with a 6 s time limit, then Geoapify geocoding** through `api/geocode.js` | Photon sometimes hangs: requests stayed pending, so search and the map's click popover froze. |
 | Invite emails from `api/invite.js` through Resend | **Supabase Auth emails through Gmail SMTP:** an invite is a row in `invites` plus a Supabase Auth email that tells the person to sign up with that address; `accept_invites()` adds them at sign-in | Resend needs a verified custom domain, which I don't have. Gmail SMTP needs no domain. |
 | (not in proposal) | **Drag to reorder with pointer events**, not HTML5 drag-and-drop | HTML5 drag-and-drop doesn't work with touch, and stops must be movable on a phone. |
-| Watercolor map tiles | **Clean (Stadia Alidade Smooth) by default, watercolor optional** (a Clean / Watercolor toggle on the map) | User test: Selene found the watercolor map hard to read. |
+| Watercolor map tiles | **Clean (Stadia Alidade Smooth) by default, watercolor optional** (a Clean / Watercolor toggle on the map) | User test: Selene found the watercolor map too vague. |
 | (not in proposal) | **Route colored by day by cutting OSRM's one route shape at each stop** | Asking OSRM for every turn (`steps=true`) to get per-leg shapes makes a much larger response; the overview shape already passes through every stop. |
 | Weather at arrival (PROPOSAL draft) | **Dropped** before the proposal was submitted (2026-11-22) | Cut on 11/22 (2e1f6f4) to keep five features; PROPOSAL.md's In use state and test still mention the forecast by mistake. The In use state and its test in PRD States/Checks replace them. |
 | Today page, all of Feature 6 (PRD) | **First part built** (2026-12-10): the Today page with which day it is, "days to go" before and a summary after the trip, my location while the page is visible, time left today, the Next stop with Navigate, and the rest of today's stops. Reached stops, the full bottom bar, swipe to remove, the location dot on a map and opening on Today on phones moved to **Later** | Not built by the 12/11 submission; planned next. |
@@ -278,6 +278,8 @@ First part built; reached stops, the bottom bar, swipe to remove and Driving now
 - Driving log (Feature 7): Driving now, Swap driver, Park, and the log page with totals per driver. Not built by the 12/11 submission; planned next.
 - Copilot on the road (trip progress from reached stops, Check 15). Not built by the 12/11 submission; planned next.
 - Live updates without a reload: on the live site the second window only shows another member's change after a reload (found in testing 12/11). Likely cause: the Realtime channel subscribes before it has the signed-in token, so RLS filters the events. Fix next: call supabase.realtime.setAuth with the session token before subscribing.
+- iPad: Google autofill doesn't fill the sign-in email (user test, Selene).
+- Intro animation felt like a bit much in the user test: consider a shorter or calmer version (Selene).
 
 ## Build order
 

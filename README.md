@@ -88,10 +88,14 @@ Not built (on the PRD Later list): Driving log, driver rotation, reached stops o
 
 ## User test
 
-- **Who:** Selene Zhou, one of the friends I road-trip with (named in Who it's for). Tried it on 2026-12-09, on her laptop and her phone, on the live link, while I watched without helping.
-- **What she tried:** signed up, planned Austin → Boston by hand, added a stop from the map, and asked the copilot for a plan.
-- **Where she got stuck:** the watercolor map was hard to read: she couldn't make out town and highway names and wanted something clearer, like Apple Maps. Nothing else.
-- **What I changed:** the map now opens on Stadia's Alidade Smooth tiles (light, clear town and highway names); the watercolor look is still there behind a Clean / Watercolor toggle, remembered per browser. Commit [312b9fb](https://github.com/SamYe-git/road-tripping-master/commit/312b9fbd47ef7706d57068c30a60cfc81c866101).
+- **Who:** Selene Zhou, one of the friends I road-trip with (named in Who it's for). She used the live link on her iPad while I watched without helping.
+- **What she tried:** the landing and intro animation, signing in on the billboard, and planning a trip on the map. Overall it went well.
+- **Where she got stuck:**
+  - Signing in: on her iPad, Google autofill couldn't fill in her email address, so she had to type it herself.
+  - The map: she found the watercolor map too vague and didn't like it.
+  - She also felt the intro animation is a bit too much. Otherwise she thought it was good.
+- **What I changed:** the map now opens on Stadia's Alidade Smooth tiles (light, with clear town and highway names); the watercolor look is still there behind a Clean / Watercolor toggle, remembered per browser. Commit [312b9fb](https://github.com/SamYe-git/road-tripping-master/commit/312b9fbd47ef7706d57068c30a60cfc81c866101).
+- **Not changed yet (on the PRD Later list):** email autofill on iPad, and a shorter or calmer intro.
 
 ## The required question
 
