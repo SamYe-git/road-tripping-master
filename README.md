@@ -40,7 +40,7 @@ All loaded from a CDN with an exact pinned version; no build step.
 
 ## Tests
 
-Run on the live link (https://road-tripping-master.vercel.app) in a private window on a laptop, after the last code change (9b226e7). Results dated per row.
+Run on the live link (https://road-tripping-master.vercel.app) after the last code change (9b226e7); no code changed during testing. Tests 1–6, 8, 9 and 29–31, 33–35 were run by me. Tests 7, 10–28 and 32 were run by Claude (my AI assistant) in a browser on the live link, with me watching the results. Where a row says "simulated by script", the failure was made by a small script in the page (making that request fail, or firing the browser's offline / location-denied events) instead of the DevTools menu. Results dated per row.
 
 | # | Test (what I did) | What I should see | Result | Date |
 |---|---|---|---|---|
@@ -50,10 +50,37 @@ Run on the live link (https://road-tripping-master.vercel.app) in a private wind
 | 4 | Forgot password?, type the emailed code, set a new password | Email has a 6-digit code (not a link); signed in after | Pass (first run failed: the Supabase Reset Password email template sent a link, which signed in without setting a password; fixed by changing the template to `{{ .Token }}` in Supabase settings, no code change) | 2026-12-10 |
 | 5 | Reload signed in; click the glovebox icon; open a trip link | "Signed in as …" with Drive; intro replays; no landing on a trip link | Pass | 2026-12-10 |
 | 6 | Drive with the arrow keys, press Start planning | The van drives; camera into the cockpit, glovebox opens, then My trips | Pass | 2026-12-10 |
-| 7 | Signed out: plan a trip, press Save | Sign in page with "Sign in to save this trip." | Not yet run | |
+| 7 | Signed out: plan a trip, press Save | Sign in page with "Sign in to save this trip." | Partial: goes to the Sign in page and My trips is hidden, but the "Sign in to save this trip." line does not show. Known issue, left as is | 2026-12-11 |
 | 8 | Search "Franklin Barbecue", pick it | Listed with "Austin, TX"; new stop, pin and drive times | Pass | 2026-12-10 |
 | 9 | Search "zzqxv" | "No places found for 'zzqxv'. Try a city or address." and nothing added | Pass | 2026-12-10 |
-<!-- More rows (10, 11, …) go here, above the line below. -->
+| 10 | Plan Austin → Boston, click the map near Tennessee, Add stop | Place name pops up; new numbered stop; times update | Pass: "Donaldson, KY" added as Stop 2; total 1955 → 1996 mi; "Added Donaldson between Austin and Boston." | 2026-12-11 |
+| 11 | Make Photon fail, search; then make /api/geocode fail too | Still results (Geoapify backup); then "Search isn't working right now. Try again." | Pass (simulated by script): "Nashville" still found; "Memphis" then showed the error; Plan trip still worked | 2026-12-11 |
+| 12 | Make OSRM fail, press Plan trip | "Couldn't get drive times. Check your connection." with Retry | Pass (simulated by script) | 2026-12-11 |
+| 13 | Copilot: "Austin to Boston, max 8 hours a day" | 3–4 day draft, each day under 8 h; dashed line; Adopt updates days and map | Partial: 4-day draft, dashed line, Adopt worked; but OSRM times for Days 1, 3, 4 were 11 h 25 m, 10 h 9 m, 8 h 14 m while the copilot said "well within". The app marked those days red with "Ask copilot to fix", so the mistake is visible | 2026-12-11 |
+| 14 | Then: "make night 2 a BBQ town" | Only night 2 changes; "What changed" says so | Pass: night 2 Knoxville → Nashville, other days kept (Nashville geocoded as "Centennial Park") | 2026-12-11 |
+| 15 | Daily limit 3 h, "Austin to Boston in 2 days" | Red days "… over your 3 h limit" with Ask copilot to fix | Pass: 18 h 26 m and 17 h 52 m days, both red | 2026-12-11 |
+| 16 | "What's the capital of France?" | "I can only help plan this road trip.", no draft | Pass | 2026-12-11 |
+| 17 | "Explain every possible route in detail" | Chat scrolls in the drawer, page not stretched | Pass: page size unchanged; the reply was short, so long-reply scrolling was not really tested | 2026-12-11 |
+| 18 | Send empty; paste over 400 characters | "Type what you want the copilot to do."; "Keep it under 400 characters."; no /api/copilot request | Pass: 429 characters showed "429 / 400" | 2026-12-11 |
+| 19 | Daily limit 0, then 15 | "Pick a limit from 1 to 14 hours." | Pass, not saved | 2026-12-11 |
+| 20 | Send a copilot message | Send turns "Planning…" and is disabled | Pass (normal network, not Slow 4G) | 2026-12-11 |
+| 21 | Make /api/copilot fail, send | "The copilot isn't answering. You can still plan by hand."; search still adds stops | Pass (simulated by script): added Whitt's Barbecue by search after | 2026-12-11 |
+| 22 | Turn on View link, open it signed out; turn it off, reload | "Shared trip · view only", no edit controls; then "This trip isn't shared." | Pass | 2026-12-11 |
+| 23 | Leave in 3 days, open Today | "3 days to go", Day 1 route, date, leave time, drive, stops | Pass: "Day 1 · Mon, Dec 14 · leave 9:00 AM", 11 h 25 m · 652 mi | 2026-12-11 |
+| 24 | Leave today, location on the route, open Today | "Tonight" + town, "… left today", bar, Next stop with arrive time, Navigate | Pass (location simulated by script): "Tonight Memphis", "7 h 28 m · 428 mi left today", Next stop Buc-ee's "arrive 11:02 AM", Navigate opens Google Maps | 2026-12-11 |
+| 25 | Location denied, open Today | "Turn on location to see what's left of today."; plan and stops still show | Pass (simulated by script) | 2026-12-11 |
+| 26 | Leave two weeks ago, open Today | "Trip summary" with days, distance, driving | Pass: 4 days, 1980 mi, 37 h 7 m | 2026-12-11 |
+| 27 | Go offline on a saved trip, then online | "Offline, reconnecting…" shows, then goes away | Pass (simulated by script with the browser's offline/online events, not a real network cut) | 2026-12-11 |
+| 28 | 375 px wide | Drawn still landing; no sideways scroll on Plan; Today button bottom left | Pass | 2026-12-11 |
+| 29 | Sign up with a new email | "No trips yet. Tell the copilot where you want to go." with Ask box, no trip cards | Pass | 2026-12-11 |
+| 30 | Invite a second email, sign up with it | Invite email arrives; after sign-up the trip is in My trips | Pass | 2026-12-11 |
+| 31 | Two windows on one trip, add a stop in A | Shows in B within about a second, activity line "… added …" | Fail: B showed it only after a reload. Known issue, moved to the PRD Later list (68b9cad) | 2026-12-11 |
+| 32 | Draft in A, change a stop in B, Adopt in A | "… changed the trip since this draft. Make a new one?" with Regenerate | Pass: "You changed the trip since this draft. Make a new one?"; draft not adopted (two tabs, same account) | 2026-12-11 |
+| 33 | Third account opens the trip URL | "You don't have access to this trip. Ask a member to invite you." | Pass | 2026-12-11 |
+| 34 | RLS: query stops in Supabase as the third account | 0 rows for this trip | Pass: 0 rows | 2026-12-11 |
+| 35 | Real phone: landing, Skip intro, plan a trip, map | Readable map and day cards, no sideways scroll | Pass | 2026-12-11 |
+
+Known issues (left for later): test 7 (missing "Sign in to save this trip." line), test 13 (the copilot can misjudge day lengths; the app flags them red), test 31 (live updates need a reload; on the PRD Later list).
 
 Not built (on the PRD Later list): Driving log, driver rotation, reached stops on Today (PRD Checks 13–15).
 
