@@ -10,7 +10,7 @@
 
 .intro-loading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font-family: var(--font-data); font-size: var(--t-label); letter-spacing: .12em; text-transform: uppercase; color: var(--snow); }
 
-.intro-skip { position: absolute; top: calc(var(--space) * 2); right: calc(var(--space) * 2); min-height: 44px; padding: 0 calc(var(--space) * 2); font-family: var(--font-ui); font-size: var(--t-small); font-weight: 600; color: var(--snow); background: var(--scrim); border: 0; border-radius: var(--radius-pill); cursor: pointer; }
+.intro-skip { position: absolute; top: calc(var(--space) * 2); right: calc(var(--space) * 2); z-index: 2; min-height: 44px; padding: 0 calc(var(--space) * 2); font-family: var(--font-ui); font-size: var(--t-small); font-weight: 600; color: var(--snow); background: var(--scrim); border: 0; border-radius: var(--radius-pill); cursor: pointer; }
 .intro-skip:hover { text-decoration: underline; }
 
 /* Bottom left: the hint. Bottom centre: Start planning. Top left: the odometer. */
