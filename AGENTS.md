@@ -30,9 +30,12 @@ css/app.css           all other styles, using only those tokens
 css/account.css       Sign in page, the sign-in form, account menu, avatars, My trips cards, states in place of a trip
 css/intro.css         the intro's overlay, buttons, hint bar, landing billboard and drawn version
 js/main.js            start-up, hash router (#/signin, #/trips, #/plan, #/plan/:id, #/trip/:id/today, #/trip/:id/log, #/share/:shareId); the landing on the home address
+js/hashroute.js       pure parsing of the address (no DOM): the trip id in #/plan/:id, the view link's id in #/share/:shareId
 js/supabase.js        the one Supabase client, auth helpers (logIn, signUp, confirmSignUp, sendReset, setPassword, sendInvite, signOut, onAuthChange, currentUser)
-js/data.js            all reads/writes of trips, stops, members, invites, drive_log, activity; Realtime; reading old localStorage trips once to move them
+js/data.js            all reads/writes of trips, stops, members, invites, drive_log, activity; reading old localStorage trips once to move them
 js/save.js            saves each Plan edit right away through data.js, per stop, in order; "Your change didn't save. Retry"
+js/live.js            Realtime for the open trip: other members' changes to stops, trips and activity reload it; "Offline, reconnecting…"
+js/activity.js        the activity line under the trip title ("Alex added Nashville · 2 min ago") and See all (the last 20)
 js/authform.js        the sign-in form, used on the billboard and the Sign in page: Log in, Sign up, Forgot password?, six code boxes, new password, Signed in as … / Drive
 js/signin.js          Sign in page (the form in a card) and the top bar's Sign in / avatar menu
 js/trips.js           My trips page: + New trip card, a card per trip from Supabase, Move trips from this browser
@@ -52,6 +55,8 @@ js/draft.js           pure logic for copilot drafts: reply → places, which day
 js/draftview.js       builds a draft (place search, OSRM, days) and its read-only day cards
 js/today.js           Today page + geolocation
 js/log.js             Driving log page
+js/share.js           Share view link in the Invite panel: View link on, Copy, New link
+js/view.js            the shared view (#/share/:shareId): the trip read only, signed in or not
 js/intro/intro.js     intro flow: the landing, Skip / Esc, focus, choosing 3D or drawn, sign-in → pull out → drive, closing into the app
 js/intro/billboard.js the HTML billboard over the landing: holds the sign-in form, slides away after sign-in
 js/intro/sim.js       pure logic for the intro (no DOM, no Three.js): seeded random, road generator, chunk recycling, the parking spot and the pull-out path, the car's speed and steering per frame, chase-camera follow and the side-to-chase swing, the fly path into the cockpit, oncoming traffic

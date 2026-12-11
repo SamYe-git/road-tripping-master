@@ -347,6 +347,17 @@ body.dragging, body.dragging * { cursor: grabbing; user-select: none; }
 .drafting .route-line, .drafting .route-casing { opacity: .4; }
 
 /* Shared view: the Plan layout read only, without the form, edit controls, copilot or top-bar buttons */
+/* Activity line (js/activity.js): at the top of the day list; See all opens the last 20 in a modal */
+.activity { display: flex; align-items: center; gap: var(--space); padding: var(--space) var(--space) var(--space) calc(var(--space) * 2); border-bottom: 1px solid var(--line); }
+.activity[hidden] { display: none; }
+.activity-newest { flex: 1; min-width: 0; }
+.activity-row { display: flex; align-items: center; gap: var(--space); min-width: 0; }
+.activity-text { flex: 1; min-width: 0; margin: 0; font-size: var(--t-small); line-height: 1.4; color: var(--ink-soft); overflow-wrap: anywhere; }
+.activity-ago { white-space: nowrap; }
+.activity-all { flex: none; font-size: var(--t-small); }
+.activity-in { animation: activity-in var(--slow) var(--ease); }
+@keyframes activity-in { from { opacity: 0; transform: translateY(8px); } }
+.activity-list { display: flex; flex-direction: column; gap: calc(var(--space) * 1.5); max-height: 60vh; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
 .view-list { display: flex; flex-direction: column; gap: calc(var(--space) * 2); padding: calc(var(--space) * 3) calc(var(--space) * 2); }
 .view-list[hidden] { display: none; }
 .view-title { margin: 0; overflow-wrap: anywhere; }

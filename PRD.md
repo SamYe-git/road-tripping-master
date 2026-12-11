@@ -34,12 +34,12 @@ Built from my Mini Project 3 (`SamYe-git/road-trip-planner`, copied in the first
 
 ## Course requirements (checklist)
 
-- [ ] AI feature: a model with my own instructions, called from my own Vercel function; the key only in Vercel settings.
-- [ ] Supabase with Row Level Security on every table.
-- [ ] Deployed URL on Vercel, linked in the repo's About.
+- [x] AI feature: a model with my own instructions, called from my own Vercel function; the key only in Vercel settings.
+- [x] Supabase with Row Level Security on every table.
+- [x] Deployed URL on Vercel, linked in the repo's About.
 - [ ] README with `## Tests` and `## User test`, plus the required question.
 - [ ] oim3690 repo README links to this project.
-- [ ] PROPOSAL, then PRD, DESIGN, AGENTS committed before feature code.
+- [x] PROPOSAL, then PRD, DESIGN, AGENTS committed before feature code.
 
 ## Pages
 

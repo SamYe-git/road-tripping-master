@@ -8,6 +8,7 @@ import { loadTrip } from './data.js';
 import { toLocal } from './plan.js';
 import { trip, routeTrip, routing, nameTrip } from './planner.js';
 import { saving } from './save.js';
+import { openActivity, closeActivity, addActivity, refreshActivity } from './activity.js';
 
 var WAIT_MS = 300;            // changes that arrive together reload the trip once
 var RETRY_MS = 5000;          // a reload that failed (offline) tries again after this
@@ -17,6 +18,7 @@ var tag = document.getElementById('liveTag');
 var leaveInput = document.getElementById('leave');
 var watching = null;          // the trip id being watched
 var channel = null;
+var down = false;             // the channel broke since it last joined
 var timer = null;
 var ends = function () {};    // sets the Start and Destination fields (main.js)
 
@@ -94,7 +96,9 @@ function onStop(p) {
   soon();
 }
 
+// Every new line goes to the activity line (mine too); someone else's also means the trip changed
 function onActivity(p) {
+  addActivity(p.new);
   if (p.new.user_id !== me()) soon();
 }
 
@@ -111,7 +115,10 @@ function onStatus(ch, status) {
   if (status === 'SUBSCRIBED') {
     offline(false);
     soon(); // the first time, or back after a break: catch what was missed
+    if (down) refreshActivity();
+    down = false;
   } else {
+    down = true;
     offline(true);
     if (status === 'CLOSED') setTimeout(function () { if (ch === channel) restart(); }, RETRY_MS);
   }
@@ -157,6 +164,8 @@ export function watchTrip(id) {
   if (!id || id === watching) return;
   stopLive();
   watching = id;
+  down = false;
+  openActivity(id);
   subscribe(id);
 }
 
@@ -167,6 +176,7 @@ export function stopLive() {
   timer = null;
   drop();
   offline(false);
+  closeActivity();
 }
 
 // o.ends(stops): sets the Start and Destination fields to a reloaded trip's first and last stop

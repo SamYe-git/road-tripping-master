@@ -156,6 +156,11 @@ export async function logActivity(tripId, text) {
   await run(supabase.from('activity').insert({ trip_id: tripId, text: text }));
 }
 
+// The trip's newest activity lines, newest first: [{ id, user_id, text, at }]
+export async function listActivity(tripId, limit) {
+  return run(supabase.from('activity').select('id, user_id, text, at').eq('trip_id', tripId).order('at', { ascending: false }).limit(limit));
+}
+
 // ---------- Members and invites ----------
 
 // The trip's members, first joined first: [{ user_id, email, joined_at }]
