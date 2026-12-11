@@ -84,15 +84,16 @@ Focus everywhere: `3px solid var(--focus)`, offset `2px`. With `prefers-reduced-
 
 - **Wide** (≥ 1100px): top bar; day list left (`--daylist-w`); map fills the rest; copilot drawer overlays the map from the right.
 - **Medium** (641 to 1099px): same, day list `320px`, drawer covers the map.
-- **Phone** (≤ 640px): one column. Plan page shows the day list; the map is full screen from the bottom bar. Today is the default page during a trip. Bottom bar fixed (64px + safe area).
+- **Phone** (≤ 640px): one column. Plan page shows the day list; floating pill buttons at the bottom: **Today** (left, on a saved trip), **Map** (center; the map full screen) and **Copilot ✦** (right). (Later: Today as the default page during a trip, and a fixed bottom bar, 64px + safe area.)
 
 ### Plan page (wide)
 
 ```
 ┌───────────────────────────────────────────────────────────────────────────┐
-│ [logo][glovebox]   Texas → Boston ✎        (S)(A)(+)  Invite  Log  Today        │  top bar
+│ [logo][glovebox]   Texas → Boston ✎        (S)(A)(+)  Invite  Today  My trips (S)│  top bar
 ├───────────────┬───────────────────────────────────────────────────────────┤
-│ Fri Dec 18    │   [ Search any place…                         ]           │
+│ activity line │   [ Search any place…                         ]           │
+│ Fri Dec 18    │                                                           │
 │ DAY 1  ●      │                                                           │
 │ Austin → Little│                 map                                       │
 │ Rock          │                                                           │
@@ -100,13 +101,12 @@ Focus everywhere: `3px solid var(--focus)`, offset `2px`. With `prefers-reduced-
 │  stops…       │                                                           │
 │ DAY 2 …       │                                     [ Copilot ✦ ]         │
 │               │                                                           │
-│ activity line │                                                           │
 └───────────────┴───────────────────────────────────────────────────────────┘
 ```
 
 ## Components
 
-**Top bar.** `--paper-raised`, `--topbar-h`, bottom border `1px --line`. Left: the logo in small (`--font-title` italic 22px, "Road" in `--suv-red`, "Tripping Master" in `--ink`), then the glovebox icon button (replays the intro; hidden on phones ≤ 640px, where the top bar has no room and only the drawn intro exists). Center-left: trip name in `--font-ui` 18px 600, click to edit inline. Right: member avatars (28px circles, initials in `--font-ui` 12px 600 on the member's day color, overlapping by 8px, max 4 then "+2"), then text buttons.
+**Top bar.** `--paper-raised`, `--topbar-h`, bottom border `1px --line`. Left: the logo in small (`--font-title` italic 22px, "Road" in `--suv-red`, "Tripping Master" in `--ink`), then the glovebox icon button (replays the intro; hidden on phones ≤ 640px, where the top bar has no room and only the drawn intro exists). Center-left: trip name in `--font-ui` 18px 600 with a pencil icon; clicking it opens the Trip settings panel (name, start, daily limit, drivers). Right: member avatars (28px circles, initials in `--font-ui` 12px 600 on the member's day color, overlapping by 8px, max 4 then "+2"), then text buttons: **Invite** and **Today** on a saved trip (on phones Today is a floating button at the bottom left), **My trips** (hidden on phones), and the account avatar or **Sign in**. (Later: **Log** for the Driving log.)
 
 **Buttons.**
 - Primary: `--suv-red` fill, `--snow` text, `--font-ui` 15px 600, padding `10px 16px`, `--radius` 8px. Hover `--suv-red-dark`. Disabled: 40% opacity, `cursor: not-allowed`.
@@ -130,7 +130,7 @@ Focus everywhere: `3px solid var(--focus)`, offset `2px`. With `prefers-reduced-
 - Drag to reorder: a grip icon appears on row hover; the dragged row lifts with `--shadow-2`, the gap opens with `--slow`.
 - **Changed by the copilot's draft:** the card gets a 2px `--sky` outline and a small "Draft" pill.
 
-**Activity line.** At the bottom of the day list: avatar + "Alex added Buc-ee's · 2 min ago" in 14px `--ink-soft`. A new event slides in from below (`--slow`).
+**Activity line.** At the top of the day list, under the trip title (a saved trip, signed in): the writer's avatar + "Alex added Buc-ee's · 2 min ago" in 14px `--ink-soft` ("You …" for my own), and a **See all** text button that opens a small modal with the last 20 lines and **Close**. A new line slides in from below (`--slow`; none with reduced motion).
 
 **Map.**
 - Tiles: **Clean** by default: Stadia Alidade Smooth (`alidade_smooth`, retina tiles), a light map with its own town, highway and water labels. **Watercolor** is optional: Stamen Watercolor (Stadia Maps) with a light labels layer on top. Fallback if Stadia fails: OpenStreetMap standard tiles. Attribution shown as the tile providers require (Clean: Stadia Maps, OpenMapTiles, OpenStreetMap; Watercolor adds Stamen Design). The shared view always uses Clean.
@@ -143,8 +143,8 @@ Focus everywhere: `3px solid var(--focus)`, offset `2px`. With `prefers-reduced-
   - Start and destination: 34px circle filled with `--ink`, no day-color border: "A" (`--font-data` 14px 700 `--snow`) for the start, a flag icon in `--snow` for the destination, so both ends of the trip are obvious. Only the pins change: the day list keeps its numbers, and the other pins keep theirs (2, 3 …), so a pin and its row always match.
   - Selected: scales to 1.15 and adds `--shadow-2` after `--shadow-pin`. Keyboard focus: the 3px `--focus` outline, 2px outside the pin.
 - Pin labels: at zoom 7 and closer, each Stay shows its town (the city from "city, ST", or its name if it has none) in a small permanent label to the right of the pin: `--font-ui` 12px 600 `--ink`, `--paper-raised` background, `--radius-sm`, `--shadow-1`, padding 2px 8px. Below zoom 7 the labels are hidden. Other stops (and the start and destination) show their name in the same style only on hover or keyboard focus (Leaflet tooltip).
-- On Today, my location is a 14px `--sky` dot with a soft pulse (no pulse with reduced motion).
-- Optional: the SUV side picture (`assets/suv-side.png`, 48px wide) marks the current day's position on Today's full-screen map.
+- On Today, my location is a 14px `--sky` dot with a soft pulse (no pulse with reduced motion). (Later)
+- Optional, not built: the SUV side picture (`assets/suv-side.png`, 48px wide; not in `assets/` yet) on Today's full-screen map.
 - **Search box:** floating at the top center of the map, 480px wide (full width minus 16px on phone), `--paper-raised`, `--shadow-2`, `--radius` 10px, 48px tall, search icon left. Suggestions drop below in the same card style: name in 15px 600, "Austin, TX" under it in 13px `--ink-soft`, hover `--paper-sunk`, up to 5.
 - Click-to-add: a small popover at the click point with the place name and **Add stop**.
 
@@ -160,24 +160,24 @@ Focus everywhere: `3px solid var(--focus)`, offset `2px`. With `prefers-reduced-
 - Share view link: a section at the bottom of the Invite modal: a toggle "View link on", the link in a read-only field with **Copy**, **New link**.
 
 **Messages and states.**
-- Inline errors and empty states use `--font-ui` 15px; empty states get a small line illustration and one action button.
+- Inline errors and empty states use `--font-ui` 15px; an empty state is a short line in `--ink-soft`, with one action where it applies (no illustration).
 - Errors: `--warn-bg` box, `--warn` left border, the message, and **Retry** when it applies.
 - Toasts (saved, invite sent, link copied): bottom center, `--ink` background, `--snow` text, 14px, 3 s, never for errors that need an action.
 - Loading: skeleton bars in `--paper-sunk` with a slow shimmer (off with reduced motion), never a full-page spinner.
-- "Offline, reconnecting…": small pill in the top bar, `--warn-bg`.
+- "Offline, reconnecting…": small pill in the top bar (on phones it hangs just under the bar, at the right), `--warn-bg`, `--t-label` 600.
 
 ### Today page (phone)
 
-From top to bottom, 16px side padding:
-1. `--t-label` "TONIGHT" then the town in `--font-title` italic `--t-title`, `--ink`. Under it "3 h 20 m · 210 mi left today" in `--font-data` 16px, and the day's progress bar (same as the hours bar, fill `--suv-red`, my position as a small SUV icon on the bar).
-2. **Next stop** card (`--shadow-1`): name 20px 600, "45 min · 38 mi · arrive 2:15 PM" in `--font-data`, full-width primary **Navigate** button. Reached stops show a `--meadow` check.
-3. **Driving now** card: avatar, "Alex · 1 h 40 m" (the minutes tick), **Swap driver** secondary button, **Park** text button. Swap opens a bottom sheet with one big button per driver.
-4. Rest of today: simple rows (number, name, arrival). Swipe left reveals a red **Remove**.
-5. Bottom bar: three equal buttons with icon and label: **+ Add stop**, **Copilot**, **Map**. 64px tall plus safe area, `--paper-raised`, top border `--line`. Every tap target at least 44px.
+From top to bottom, 16px side padding, max 560px wide. A "← Plan" text link and the trip's name in `--ink-soft` 14px sit above it.
+1. `--t-label` "TONIGHT" then the town in `--font-title` italic `--t-title`, `--ink`; "Day 2 of 4 · Little Rock → Memphis" in `--font-data` 16px. Under it "3 h 20 m · 210 mi left today" in `--font-data` 16px (without location: the day's planned drive, "6 h 36 m · 423 mi today"), and the day's progress bar (the hours bar, fill `--suv-red`, my position as a small car line icon in a 28px `--paper-raised` circle with a `--suv-red` ring).
+2. Location off: a `--warn-bg` note with a `--warn` left border, "Turn on location to see what's left of today."
+3. **Next stop** card (`--shadow-1`): "NEXT STOP" in `--t-label`, name 20px 600, "city, ST", "45 min · 38 mi · arrive 2:15 PM" in `--font-data`, full-width primary **Navigate** button. (Later: **Mark reached**, and a `--meadow` check on reached stops.)
+4. Rest of today: the read-only stop rows of the day list (number or bed icon, name, "city, ST", arrival) in one `--paper-raised` card. (Later: swipe left reveals a red **Remove**.)
+5. (Later) **Driving now** card: avatar, "Alex · 1 h 40 m", **Swap driver**, **Park**; and the bottom bar: **+ Add stop**, **Copilot**, **Map**, 64px plus safe area.
 
-Before the trip: "3 DAYS TO GO" in `--t-label`, Day 1's route in `--font-title`. After the trip: summary cards (days, miles, hours per driver).
+Before the trip: "3 DAYS TO GO" in `--t-label`, Day 1's route in `--font-title`, then "Day 1 · Fri, Dec 18 · leave 8:00 AM", its drive and miles, and its stops. After the trip: "TRIP SUMMARY", the trip name in `--font-title`, and three cards (Days, Distance, Driving) in `--font-data` 22px. (Later: hours per driver.)
 
-### Driving log page
+### Driving log page (Later)
 
 A list grouped by day: day header (`DAY 2 · Sat Dec 19` in `--t-label`), then rows "10:05 AM · Alex took over · near Texarkana, TX" with an edit (pencil) button. Under each day, per-driver totals as small horizontal bars in each driver's color with "4 h 30 m · 268 mi". Trip totals on top.
 
@@ -187,7 +187,7 @@ Same Plan layout without edit controls, the copilot or the top-bar buttons. The 
 
 ### Sign in and My trips
 
-- Sign in page: centered card on the cockpit picture (blurred, darkened 40%) with the same form as the billboard (below, Landing billboard), without the posts.
+- Sign in page: a centered `--paper-raised` card (`--shadow-2`, max 440px) on the page background, with the same form as the billboard (below, Landing billboard), without the posts.
 - My trips: page title "My trips" in `--font-title` italic; cards in a grid (min 280px): a small static map of the route (Leaflet in non-interactive mode, or the route drawn as an SVG line), trip name, dates, "Austin → Boston · 4 days", avatars, an **In progress** pill in `--suv-red`. First card is **+ New trip** (dashed `--line` border). Each trip card has a **×** at the bottom right (44px round, `close` icon 18px in `--ink-soft`; hover `--warn` on `--warn-bg`), on the avatars' row. It opens a modal like Trip settings: title "Delete this trip?", the trip name in 600, the text, then **Cancel** (secondary) and **Delete trip** (danger: `--snow` on `--warn`, hover `--warn` mixed 20% toward `--ink`), right-aligned; focus starts on Cancel.
 
 ## Intro

@@ -29,9 +29,11 @@ css/tokens.css        only the :root tokens from DESIGN.md
 css/app.css           all other styles, using only those tokens
 css/account.css       Sign in page, the sign-in form, account menu, avatars, My trips cards, states in place of a trip
 css/intro.css         the intro's overlay, buttons, hint bar, landing billboard and drawn version
-js/main.js            start-up, hash router (#/signin, #/trips, #/plan, #/plan/:id, #/trip/:id/today, #/trip/:id/log, #/share/:shareId); the landing on the home address
+css/today.css         the Today page and the Today link (a floating button on phones)
+js/main.js            start-up, hash router (#/signin, #/trips, #/plan, #/plan/:id, #/trip/:id/today, #/share/:shareId; later #/trip/:id/log); the landing on the home address
 js/hashroute.js       pure parsing of the address (no DOM): the trip id in #/plan/:id, the view link's id in #/share/:shareId
 js/supabase.js        the one Supabase client, auth helpers (logIn, signUp, confirmSignUp, sendReset, setPassword, sendInvite, signOut, onAuthChange, currentUser)
+js/email.js           pure email cleanup (no DOM): full-width characters, spaces and invisible characters out, lower case
 js/data.js            all reads/writes of trips, stops, members, invites, drive_log, activity; reading old localStorage trips once to move them
 js/save.js            saves each Plan edit right away through data.js, per stop, in order; "Your change didn't save. Retry"
 js/live.js            Realtime for the open trip: other members' changes to stops, trips and activity reload it; "Offline, reconnecting…"
@@ -48,13 +50,17 @@ js/planner.js         the trip in memory, routing it, stop rows and legs, times,
 js/settings.js        Trip settings panel (name, start, daily limit, drivers)
 js/addstop.js         the add-stop card in a leg's gap: Search a place / Find along the road
 js/map.js             Leaflet map, pins, route lines
+js/mapstyle.js        the map's tile styles (Clean by default, Watercolor optional, OSM fallback) and their toggle
+js/minimap.js         the small static map on each My trips card (saved stops and straight lines, no OSRM)
 js/mapsearch.js       the map's floating Search any place box
 js/copilot.js         drawer UI: chat, input, Draft block, draft bar, Adopt / Discard, Regenerate
 js/ask.js             the call to /api/copilot with the access token; saves a new trip first
 js/draft.js           pure logic for copilot drafts: reply → places, which days changed (no DOM, no fetch)
 js/draftview.js       builds a draft (place search, OSRM, days) and its read-only day cards
-js/today.js           Today page + geolocation
-js/log.js             Driving log page
+js/today.js           Today page: which day it is, days to go / summary, time left today, Next stop + Navigate, the rest of today
+js/geo.js             the location for Today: watchPosition while the page is open and visible, memory only (rule 15)
+js/log.js             Driving log page (Later: not built yet)
+js/invite.js          the members' avatars in the top bar and the Invite modal (invite by email, member list, Cancel invite)
 js/share.js           Share view link in the Invite panel: View link on, Copy, New link
 js/view.js            the shared view (#/share/:shareId): the trip read only, signed in or not
 js/intro/intro.js     intro flow: the landing, Skip / Esc, focus, choosing 3D or drawn, sign-in → pull out → drive, closing into the app
@@ -74,8 +80,8 @@ api/copilot.js        model call
 api/places.js         Geoapify Places proxy
 api/geocode.js        Geoapify geocoding proxy: Photon's fallback for search and reverse lookup
 supabase/schema.sql   every table, RLS policy, trigger and function, in one file I can run in the SQL editor
-assets/               Kenney Car Kit (CC0): .glb models, Textures/colormap.png, kenney-car-kit-license.txt; suv-side.png
-tests/                node tests for the pure logic (plan.test.js, draft.test.js, intro.test.js)
+assets/               Kenney Car Kit (CC0): .glb models, Textures/colormap.png, kenney-car-kit-license.txt (suv-side.png from DESIGN.md: not added yet)
+tests/                node tests for the pure logic (plan.test.js, draft.test.js, intro.test.js, hashroute.test.js, email.test.js)
 vercel.json           maxDuration 60 s for api/copilot.js
 ```
 
