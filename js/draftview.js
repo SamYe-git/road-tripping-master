@@ -71,8 +71,8 @@ export function draftCoords(draft) {
   return draft.legs ? [].concat.apply([], draft.legs.map(function (l) { return l.shape; })) : null;
 }
 
-// One stop of the draft: circle (bed on a Stay), name, "city, ST", arrival time
-function stopRow(s, i, list, x, start, color) {
+// One read-only stop row (a draft, or the Today page): circle (bed on a Stay), name, "city, ST", arrival time
+export function stopRow(s, i, list, x, start, color) {
   var stay = i > 0 && i < list.length - 1 && s.type === 'stay';
   var row = el('article', 'stop draft-stop dc' + color);
   var mark = el('span', 'mark');

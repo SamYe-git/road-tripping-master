@@ -1,7 +1,7 @@
 // Plain tests for js/hashroute.js. Run: node tests/hashroute.test.js
 
 import assert from 'node:assert/strict';
-import { tripIdOf, shareIdOf } from '../js/hashroute.js';
+import { tripIdOf, shareIdOf, todayIdOf } from '../js/hashroute.js';
 
 var failed = 0;
 function test(name, fn) {
@@ -44,6 +44,15 @@ test('#/plan/<uuid> gives the trip id; anything else null', function () {
   assert.equal(tripIdOf('#/plan'), null);
   assert.equal(tripIdOf('#/plan/123'), null);
   assert.equal(tripIdOf('#/share/' + ID), null);
+});
+
+test('#/trip/<uuid>/today gives the trip id; anything else null', function () {
+  assert.equal(todayIdOf('#/trip/' + ID + '/today'), ID);
+  assert.equal(todayIdOf('#/trip/' + ID.toUpperCase() + '/today'), ID);
+  assert.equal(todayIdOf('#/trip/' + ID), null);
+  assert.equal(todayIdOf('#/trip/' + ID + '/log'), null);
+  assert.equal(todayIdOf('#/plan/' + ID), null);
+  assert.equal(tripIdOf('#/trip/' + ID + '/today'), null);
 });
 
 if (failed) {

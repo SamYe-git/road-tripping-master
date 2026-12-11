@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/account.css">
+<link rel="stylesheet" href="css/today.css">
 <link rel="stylesheet" href="css/intro.css">
 <!-- Three.js for the 3D intro only: this map names it; nothing loads until the intro calls import() -->
 <script type="importmap">
@@ -40,6 +41,7 @@
       <p class="live-tag" id="liveTag" role="status"></p>
       <div class="members" id="members" hidden></div>
       <button type="button" class="btn-text" id="inviteBtn" aria-haspopup="dialog" hidden>Invite</button>
+      <a class="btn-text today-link" id="todayLink" hidden>Today</a>
     </div>
     <button type="button" class="btn-text" id="myTrips" hidden>My trips</button>
     <button type="button" class="btn-text" id="signInBtn" hidden>Sign in</button>
@@ -76,6 +78,15 @@
       <div class="move" id="moveOffer" aria-live="polite" hidden></div>
       <div class="trips-note" id="tripsNote" hidden></div>
       <div class="trip-grid" id="tripGrid"></div>
+    </section>
+
+    <!-- Today (js/today.js): which day of the trip today is, phone first -->
+    <section class="today" id="today" aria-label="Today" hidden>
+      <div class="today-top">
+        <a class="btn-text today-back" id="todayPlan">← Plan</a>
+        <p class="today-trip" id="todayTrip" tabindex="-1"></p>
+      </div>
+      <div class="today-body" id="todayBody" aria-live="polite"></div>
     </section>
 
     <!-- The Plan page: trip form and day cards on the left, map on the right (on a phone, the Map button swaps them) -->

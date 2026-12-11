@@ -1,5 +1,5 @@
 // Start-up and the hash router: #/signin, #/trips (My trips), #/plan (a new trip), #/plan/:id (a saved trip),
-// #/share/:shareId (a view link, read only, no sign-in)
+// #/trip/:id/today (Today), #/share/:shareId (a view link, read only, no sign-in)
 
 import { placeField } from './search.js';
 import { trip, routeTrip, clearTrip, addInBestGap, selectStop, nameTrip } from './planner.js';
@@ -17,7 +17,8 @@ import { setupCopilot, resetCopilot, tripOpened } from './copilot.js';
 import { setupInvite, showMembers } from './invite.js';
 import { el, toast, warnBox, loadingBox } from './ui.js';
 import { setupIntro, playIntro } from './intro/intro.js';
-import { tripIdOf, shareIdOf } from './hashroute.js';
+import { tripIdOf, shareIdOf, todayIdOf } from './hashroute.js';
+import { openToday, closeToday } from './today.js';
 import { openShared } from './view.js';
 
 // The address the page opened at, before the router rewrites it: the home address (none, #/, #/plan or #/trips)
@@ -27,6 +28,7 @@ var openedHome = HOME.indexOf(location.hash) !== -1;
 
 var signinPage = document.getElementById('signin');
 var tripsPage = document.getElementById('trips');
+var todayPage = document.getElementById('today');
 var plan = document.getElementById('plan');
 var viewList = document.getElementById('viewList');
 var notice = document.getElementById('notice');
@@ -102,8 +104,10 @@ var signInWhy = null;    // the line above Sign in when something asked for it (
 function show(next, focusEl) {
   page = next;
   if (page !== 'plan') stopLive(); // live updates only while the trip is on screen
+  if (page !== 'today') closeToday();
   signinPage.hidden = page !== 'signin';
   tripsPage.hidden = page !== 'trips';
+  todayPage.hidden = page !== 'today';
   if (page !== 'trips') clearMiniMaps(); // the card maps go when My trips is left
   plan.hidden = page !== 'plan' && page !== 'view';
   plan.classList.toggle('view-only', page === 'view');
@@ -175,6 +179,7 @@ function route() {
   var h = location.hash;
   var tripId = tripIdOf(h);
   var shareId = shareIdOf(h);
+  var todayId = todayIdOf(h);
   var user = currentUser();
   openSeq++;
   if (h === '#/signin') {
@@ -198,6 +203,13 @@ function route() {
       return go('#/signin');
     }
     openTrip(tripId);
+  } else if (todayId) {
+    if (!user) {
+      afterSignIn = h;
+      return go('#/signin');
+    }
+    show('today', document.getElementById('todayTrip'));
+    openToday(todayId);
   } else if (shareId) {
     // Signed in or not; the trip that was on the Plan page stays saved (or, signed out, is gone)
     newTrip();
@@ -265,7 +277,7 @@ setupIntro({
     if (location.hash !== target) location.hash = target;
   },
   focus: function () {
-    var id = { plan: 'from', trips: 'tripsTitle', signin: 'signinTitle', notice: 'noticeBody' }[page];
+    var id = { plan: 'from', trips: 'tripsTitle', signin: 'signinTitle', notice: 'noticeBody', today: 'todayTrip' }[page];
     if (id) document.getElementById(id).focus({ preventScroll: true });
   }
 });

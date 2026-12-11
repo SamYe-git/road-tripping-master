@@ -32,6 +32,7 @@ export var DEFAULT_LIMIT_MIN = 8 * 60;
 var MIN = 60000;
 var LATE_HOUR = 22;          // arriving after 10:00 PM is late
 var LEAVE_HOUR = 8;          // a Stay with no Leave on leaves at 8:00 AM
+var DAY_MS = 24 * 60 * 60 * 1000; // days apart are rounded: a day with a clock change is 23 or 25 h
 
 // A datetime-local value ("2026-12-18T08:00", local time) as ms, or null when empty or unreadable
 function toMs(v) {
@@ -261,6 +262,26 @@ export function inProgress(dates, now) {
   if (dates.first == null) return false;
   var t = now.getTime();
   return t >= at(dates.first, 0, 0) && t < at(dates.last, 1, 0);
+}
+
+// ---------- Today ----------
+
+// Which day of the trip today is, by calendar date, from days (splitDays with drive times):
+//   { phase: 'before', daysToGo }   the first day is still ahead (daysToGo: 1 tomorrow)
+//   { phase: 'during', index }      index of today's day: the last day that starts on or before today
+//   { phase: 'after' }              today is after the day of the arrival at the Destination
+//   { phase: 'unknown' }            no start time (or no days)
+export function todayOf(days, now) {
+  if (!days.length || days[0].date == null) return { phase: 'unknown' };
+  var today = at(now.getTime(), 0, 0);
+  var first = at(days[0].date, 0, 0);
+  if (today < first) return { phase: 'before', daysToGo: Math.round((first - today) / DAY_MS) };
+  var last = days[days.length - 1];
+  var end = last.end != null ? last.end : last.date;
+  if (end != null && today > at(end, 0, 0)) return { phase: 'after' };
+  var index = 0;
+  days.forEach(function (d, k) { if (d.date != null && at(d.date, 0, 0) <= today) index = k; });
+  return { phase: 'during', index: index };
 }
 
 // ---------- Best gap ----------

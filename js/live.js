@@ -9,6 +9,7 @@ import { toLocal } from './plan.js';
 import { trip, routeTrip, routing, nameTrip } from './planner.js';
 import { saving } from './save.js';
 import { openActivity, closeActivity, addActivity, refreshActivity } from './activity.js';
+import { todayLink } from './today.js';
 
 var WAIT_MS = 300;            // changes that arrive together reload the trip once
 var RETRY_MS = 5000;          // a reload that failed (offline) tries again after this
@@ -166,6 +167,7 @@ export function watchTrip(id) {
   watching = id;
   down = false;
   openActivity(id);
+  todayLink(id);
   subscribe(id);
 }
 
@@ -177,6 +179,7 @@ export function stopLive() {
   drop();
   offline(false);
   closeActivity();
+  todayLink(null);
 }
 
 // o.ends(stops): sets the Start and Destination fields to a reloaded trip's first and last stop

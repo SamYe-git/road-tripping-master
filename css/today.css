@@ -1,0 +1,23 @@
+/* The Today page (js/today.js), phone first, and the Today link on a saved trip. Tokens only. */
+
+.today { max-width: 560px; margin: 0 auto; padding: calc(var(--space) * 2) calc(var(--space) * 2) calc(var(--space) * 6); }
+.today-top { display: flex; align-items: center; gap: var(--space); margin: 0 0 calc(var(--space) * 2) calc(var(--space) * -1.5); }
+.today-back { flex: none; display: inline-flex; align-items: center; text-decoration: none; }
+.today-trip { min-width: 0; margin: 0; font-size: var(--t-small); color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.today-trip:focus, .today-town:focus { outline: none; }
+.today-body { display: flex; flex-direction: column; gap: var(--space); }
+.today-head .label { margin: 0; }
+.today-town { margin: calc(var(--space) / 2) 0 var(--space); font-family: var(--font-title); font-style: italic; font-weight: 400; font-size: var(--t-title); line-height: 1.1; color: var(--ink); overflow-wrap: anywhere; }
+.today-data { margin: 0; font-family: var(--font-data); font-size: var(--t-body); font-variant-numeric: tabular-nums; }
+.today-stops { display: flex; flex-direction: column; margin-top: calc(var(--space) * 2); padding: var(--space) calc(var(--space) * 2); background: var(--paper-raised); border-radius: var(--radius); box-shadow: var(--shadow-1); }
+.today-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: calc(var(--space) * 1.5); margin-top: calc(var(--space) * 2); }
+.today-card { display: flex; flex-direction: column; gap: calc(var(--space) / 2); padding: calc(var(--space) * 2); background: var(--paper-raised); border-radius: var(--radius); box-shadow: var(--shadow-1); }
+.today-card b { font-family: var(--font-data); font-size: var(--t-h2); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.today-link { display: inline-flex; align-items: center; text-decoration: none; }
+.today-link[hidden] { display: none; }
+
+/* Phones: Today is a button at the bottom left, beside Map and Copilot */
+@media (max-width: 640px) {
+  .today-link { position: fixed; left: calc(var(--space) * 2); bottom: calc(var(--space) * 2 + env(safe-area-inset-bottom, 0px)); padding: 0 calc(var(--space) * 2); color: var(--pine); background: var(--paper-raised); border: 1px solid var(--line); border-radius: var(--radius-pill); box-shadow: var(--shadow-2); }
+}
