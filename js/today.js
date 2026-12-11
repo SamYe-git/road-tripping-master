@@ -8,15 +8,19 @@ import { splitDays, todayOf, dayDate, clock, hm } from './plan.js';
 import { dayColor } from './days.js';
 import { stopRow } from './draftview.js';
 import { el, warnBox, loadingBox } from './ui.js';
+import { watchLocation, stopLocation } from './geo.js';
 
 var OPEN_ERR = 'Couldn’t open this trip. Check your connection.';
 var DRIVE_ERR = 'Couldn’t get drive times. Check your connection.';
+var LOCATION_OFF = 'Turn on location to see what’s left of today.';
 
 var body = document.getElementById('todayBody');
 var tripLine = document.getElementById('todayTrip');
 var planLink = document.getElementById('todayPlan');
 var link = document.getElementById('todayLink');
 var seq = 0;                  // only the newest trip asked for may show
+var here = null;              // my location { lat, lon } while the trip is in progress (memory only), or null
+var note = null;              // "Turn on location…" on the page during the trip
 
 function name(t) {
   return t.name || t.stops[0].name + ' → ' + t.stops[t.stops.length - 1].name;
@@ -61,13 +65,29 @@ function before(t, r, days, when) {
   return out;
 }
 
-// During the trip: tonight's stop, today's route and the stops still to come today
+// During the trip: tonight's stop, today's route and the stops still to come today. Watches my location; when
+// it can't be had, the page works without it and says so.
 function during(t, r, days, when) {
   var d = days[when.index];
   var out = [head('Tonight', d.to)];
   out.push(dataLine('Day ' + (d.index + 1) + ' of ' + days.length + ' · ' + d.from + ' → ' + d.to));
   out.push(dataLine(hm(d.driveMinutes) + ' · ' + dayMiles(d, r.legs)));
+  note = el('p', 'today-note', LOCATION_OFF);
+  note.hidden = true;
+  out.push(note);
   out.push(stopList(t, d));
+  var mine = seq;
+  watchLocation({
+    position: function (p) {
+      if (mine !== seq) return;
+      here = p;
+      note.hidden = true;
+    },
+    off: function () {
+      if (mine !== seq || here) return; // a fix already came: keep using it
+      note.hidden = false;
+    }
+  });
   return out;
 }
 
@@ -126,7 +146,8 @@ async function showDays(t, mine) {
 
 // Opens trip id on the Today page (signed in)
 export async function openToday(id) {
-  var mine = ++seq;
+  closeToday();
+  var mine = seq;
   planLink.href = '#/plan/' + id;
   tripLine.textContent = '';
   body.replaceChildren(loadingBox('Opening today…'));
@@ -151,9 +172,12 @@ export async function openToday(id) {
   showDays(t, mine);
 }
 
-// Leaving the page: a load still running is dropped
+// Leaving the page: a load still running is dropped and the location is no longer watched or kept
 export function closeToday() {
   seq++;
+  stopLocation();
+  here = null;
+  note = null;
 }
 
 // The Today link on a saved trip's Plan page (top bar; a bottom button on phones): its trip id, or null to hide it
