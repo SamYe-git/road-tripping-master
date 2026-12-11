@@ -6,7 +6,7 @@ Road Tripping Master turns a road trip into a day-by-day plan with real drive ti
 
 ## Who it's for
 
-Me, Sam Ye, and the friends I road-trip with for example James Shen and Selene Zhou. They had several road trip with me in the past few years. Our past experience is that, We need to plan a multi-day drive together, with days that fit how long we want to drive each day, and to change the plan on the road.
+Me, Sam Ye, and the friends I road-trip with, for example James Shen and Selene Zhou. We've taken several road trips together over the past few years, and we need to plan a multi-day drive together, with days that fit how long we want to drive each day, and to change the plan on the road.
 
 ## How to use it
 
