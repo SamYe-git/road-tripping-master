@@ -34,6 +34,7 @@ Built from my Mini Project 3 (`SamYe-git/road-trip-planner`, copied in the first
 | Weather at arrival (PROPOSAL draft) | **Dropped** before the proposal was submitted (2026-11-22) | Cut to keep the proposal at five features. |
 | Today page, all of Feature 6 (PRD) | **First part built** (2026-12-10): the Today page with which day it is, "days to go" before and a summary after the trip, my location while the page is visible, time left today, the Next stop with Navigate, and the rest of today's stops. Reached stops, the full bottom bar, swipe to remove, the location dot on a map and opening on Today on phones moved to **Later** | Not built by the 12/11 submission; planned next. |
 | Driving log, Feature 7 (PRD) | **Moved to Later** (2026-12-10), with Driving now / Swap driver on Today and the copilot's on-the-road mode | Not built by the 12/11 submission; planned next. |
+| Live updates: another member's change shows right away (Step 7B) | **Known issue, moved to Later** (2026-12-11): on the live site the second window shows the change only after a reload | Found in testing 12/11; likely the Realtime channel subscribes before it has the signed-in token, so RLS filters the events. Fix next: `supabase.realtime.setAuth` before subscribing. |
 
 ## Course requirements (checklist)
 
@@ -276,6 +277,7 @@ First part built; reached stops, the bottom bar, swipe to remove and Driving now
 - Today: a trip opening on Today on phones while it is in progress. Not built by the 12/11 submission; planned next.
 - Driving log (Feature 7): Driving now, Swap driver, Park, and the log page with totals per driver. Not built by the 12/11 submission; planned next.
 - Copilot on the road (trip progress from reached stops, Check 15). Not built by the 12/11 submission; planned next.
+- Live updates without a reload: on the live site the second window only shows another member's change after a reload (found in testing 12/11). Likely cause: the Realtime channel subscribes before it has the signed-in token, so RLS filters the events. Fix next: call supabase.realtime.setAuth with the session token before subscribing.
 
 ## Build order
 
