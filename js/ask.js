@@ -3,6 +3,7 @@
 
 import { createTrip, logActivity } from './data.js';
 import { userName, accessToken } from './supabase.js';
+import { watchTrip } from './live.js';
 
 // A trip not saved yet (planner.js's trip) is saved first, empty, so the chat and the draft belong to it.
 // Resolves to its id. Throws when it can't be saved.
@@ -12,6 +13,7 @@ export async function ensureTrip(trip) {
   await createTrip({ id: id, name: trip.name, start_at: trip.start_at, daily_limit_min: trip.daily_limit_min, drivers: trip.drivers });
   trip.currentId = id;
   history.replaceState(null, '', '#/plan/' + id);
+  watchTrip(id);
   try {
     await logActivity(id, userName() + ' created the trip');
   } catch (e) {

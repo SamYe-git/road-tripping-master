@@ -104,6 +104,9 @@ input[type="datetime-local"]::-webkit-date-and-time-value { text-align: left; }
 .trip-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .trip-btn .icon { color: var(--ink-soft); }
 .top-right { flex: none; display: flex; align-items: center; gap: var(--space); margin-left: auto; margin-right: calc(var(--space) * -1.5); }
+/* "Offline, reconnecting…" while live updates are down; empty (and gone) otherwise */
+.live-tag { margin: 0; padding: 2px var(--space); font: 600 var(--t-label) var(--font-ui); color: var(--ink); white-space: nowrap; background: var(--warn-bg); border-radius: var(--radius-pill); }
+.live-tag:empty { display: none; }
 
 /* My trips: + New trip, then the saved trips as cards */
 .trips { padding: calc(var(--space) * 4) calc(var(--space) * 3) calc(var(--space) * 6); }
@@ -359,6 +362,7 @@ body.dragging, body.dragging * { cursor: grabbing; user-select: none; }
 }
 
 @media (max-width: 640px) {
+  .live-tag { position: absolute; top: calc(100% + var(--space)); right: calc(var(--space) * 2); box-shadow: var(--shadow-1); } /* under the bar: no room in it */
   .logo { display: grid; }
   .trips { padding: calc(var(--space) * 3) calc(var(--space) * 2) calc(var(--space) * 4); }
   .plan { display: block; height: auto; }

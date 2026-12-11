@@ -396,6 +396,15 @@ create policy "copilot_messages: own delete" on public.copilot_messages
 
 
 -- ============================================================================================
+-- Realtime: live updates for the open trip (PRD.md → Data)
+-- Realtime sends a row change only to signed-in users whose select policy above lets them read that row,
+-- so non-members get nothing. A delete carries only the row's id (RLS can't be checked on a row that is gone).
+-- ============================================================================================
+
+alter publication supabase_realtime add table public.stops, public.trips, public.activity;
+
+
+-- ============================================================================================
 -- Test queries (commented out). Run one block at a time in the SQL editor.
 -- First sign in to the app as two users, A and B, then copy their ids from Authentication → Users
 -- and replace USER_A / USER_B below. Each block runs inside a transaction and rolls back.

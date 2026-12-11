@@ -15,6 +15,7 @@ var queue = [];               // functions that each make one change, oldest fir
 var running = false;
 var stuck = false;            // a change failed: the queue waits for Retry
 var timers = new Map();       // fields being typed in: per stop (or trip id), a timer per field
+var created = function () {}; // a new trip got its id (main.js starts live updates)
 
 function push(fn) {
   queue.push(fn);
@@ -71,7 +72,21 @@ export function createFromMemory(trip) {
   push(function () { return createTrip(row); });
   push(function () { return addStops(id, stops); });
   note(id, 'created the trip');
+  created(id);
   return id;
+}
+
+// fn(id) runs when a trip planned in memory gets its id
+export function onCreated(fn) {
+  created = fn;
+}
+
+// A change of mine is waiting, being typed, saving or failed: the trip in memory is ahead of Supabase
+export function saving() {
+  if (queue.length || running || stuck) return true;
+  var typing = false;
+  timers.forEach(function (mine) { if (Object.keys(mine).length) typing = true; });
+  return typing;
 }
 
 // The route landed with stops next instead of prev: deletes the stops that left, adds the new ones, moves the

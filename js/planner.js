@@ -47,8 +47,9 @@ var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Routes the given stops. They show in their day cards at once, with loading lines; the map keeps the last
 // route. Only on success do they become the trip; on failure the trip stays as it was.
+// remote: the stops come from someone else's change (live.js), so they aren't saved again.
 // Resolves to true when the route landed.
-export async function routeTrip(next) {
+export async function routeTrip(next, remote) {
   var seq = ++routeSeq;
   trip.openLeg = -1;
   planBtn.disabled = true;
@@ -59,7 +60,7 @@ export async function routeTrip(next) {
   try {
     var r = await getRoute(next);
     if (seq !== routeSeq) return false; // another route was asked for, or a trip opened, meanwhile
-    applyRoute(next, r);
+    applyRoute(next, r, null, remote);
     return true;
   } catch (e) {
     if (seq !== routeSeq) return false;
@@ -73,12 +74,12 @@ export async function routeTrip(next) {
 }
 
 // The route r ({ legs, total }) landed for stops next: they become the trip and are saved.
-// text: one activity row for the whole change, instead of one per stop.
-function applyRoute(next, r, text) {
+// text: one activity row for the whole change, instead of one per stop. remote: not saved (see routeTrip).
+function applyRoute(next, r, text, remote) {
   var fresh = trip.stops.length < 2; // a trip just opened or started: the map fits it whatever the view
   var prev = trip.stops;
   trip.stops = next;
-  saveStops(trip, prev, next, text);
+  if (!remote) saveStops(trip, prev, next, text);
   nameAddress();
   trip.legs = r.legs;
   trip.total = r.total;
@@ -86,6 +87,11 @@ function applyRoute(next, r, text) {
   failed = null;
   render();
   fitRoute(fresh);
+}
+
+// A route of mine is still loading (live.js waits for it)
+export function routing() {
+  return loading != null;
 }
 
 // Adopts the copilot's draft: its stops and their route become the trip, saved stop by stop with one

@@ -9,7 +9,8 @@ import { clearMiniMaps } from './minimap.js';
 import { loadTrip } from './data.js';
 import { onAuthChange, currentUser } from './supabase.js';
 import { setupSignIn, showSignIn, setupAccount, showAccount } from './signin.js';
-import { createFromMemory, resetSave } from './save.js';
+import { createFromMemory, resetSave, onCreated } from './save.js';
+import { setupLive, watchTrip, stopLive } from './live.js';
 import { setupMap, viewTiles } from './map.js';
 import { setupSettings } from './settings.js';
 import { setupCopilot, resetCopilot, tripOpened } from './copilot.js';
@@ -72,6 +73,7 @@ setupSettings();
 
 // Clears the Plan page for a new trip. The trip that was there stays saved (or, signed out, is gone).
 function newTrip() {
+  stopLive();
   resetCopilot();
   showMembers([]);
   clearTrip();
@@ -99,6 +101,7 @@ var signInWhy = null;    // the line above Sign in when something asked for it (
 
 function show(next, focusEl) {
   page = next;
+  if (page !== 'plan') stopLive(); // live updates only while the trip is on screen
   signinPage.hidden = page !== 'signin';
   tripsPage.hidden = page !== 'trips';
   if (page !== 'trips') clearMiniMaps(); // the card maps go when My trips is left
@@ -124,6 +127,7 @@ function showNotice(child) {
 async function openTrip(id) {
   if (trip.currentId === id && trip.stops.length) {
     show('plan', document.getElementById('from'));
+    watchTrip(id); // back on the trip: joins again and catches up
     return;
   }
   var mine = ++openSeq;
@@ -163,6 +167,7 @@ async function openTrip(id) {
     trip.stops = t.stops;
     nameTrip();
   }
+  watchTrip(t.id);
   tripOpened();
 }
 
@@ -232,6 +237,13 @@ document.getElementById('saveTrip').addEventListener('click', function () { go('
 window.addEventListener('hashchange', route);
 setupSignIn(signedIn);
 setupInvite();
+onCreated(watchTrip);
+setupLive({
+  ends: function (stops) {
+    start.set(stops[0]);
+    dest.set(stops[stops.length - 1]);
+  }
+});
 setupCopilot({
   signIn: function () {
     signInWhy = 'Sign in to use the copilot.';
