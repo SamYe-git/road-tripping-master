@@ -116,12 +116,13 @@ Keep files under about 400 lines; split by feature if one grows past that.
 
 ## Code rules
 
-17. Every `fetch` is inside `try/catch` and checks `response.ok`. Every state in `PRD.md` → States shows on the page itself. Never `alert()`, `confirm()` or `prompt()`.
+17. Every `fetch` call itself sits inside its own `try/catch` in the function that calls it (a try in the caller is not enough) and checks `response.ok`. Every state in `PRD.md` → States shows on the page itself. Never `alert()`, `confirm()` or `prompt()`.
 18. Text from users, the model or any API goes on the page with `textContent` (or `createElement`), never `innerHTML`.
 19. Validate input before any request, as listed under Invalid input in `PRD.md`.
 20. `api/copilot.js`: send my instructions, the trip and the last 10 messages; ask for the JSON shape in `PRD.md`; parse it and check its shape; retry once on failure; return a clear error otherwise. Set the output token limit high enough for reasoning (at least 4000).
 21. Pure logic (`js/plan.js`, `js/draft.js`, `js/intro/sim.js`) has no DOM and no fetch, so it can be tested by itself.
 22. No dead code, no commented-out code, no `console.log` left behind.
+25. Anything positioned on top of the page (absolute or fixed, with a z-index) must not cover a button: after placing it, check with document.elementFromPoint at the centre of each nearby button that the button is what gets the click.
 
 ## After each step
 
