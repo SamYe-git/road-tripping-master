@@ -42,6 +42,8 @@ All loaded from a CDN with an exact pinned version; no build step.
 
 Run on the live link (https://road-tripping-master.vercel.app) after the last code change (9b226e7); no code changed during testing. Tests 1–6, 8, 9 and 29–31, 33–35 were run by me. Tests 7, 10–28 and 32 were run by Claude (my AI assistant) in a browser on the live link, with me watching the results. Where a row says "simulated by script", the failure was made by a small script in the page (making that request fail, or firing the browser's offline / location-denied events) instead of the DevTools menu. Results dated per row.
 
+These are the Checks in PRD.md, which replaced the States table in PROPOSAL.md (see PRD 'What changed'). PROPOSAL tests for features that were changed or dropped (the forecast, driver rotation) were not run; their replacements are tests 13–15 and 23–26.
+
 | # | Test (what I did) | What I should see | Result | Date |
 |---|---|---|---|---|
 | 1 | Open the site | Red van parked on the left, billboard with Email, Password, Log in, Sign up on the right | Pass | 2026-12-10 |

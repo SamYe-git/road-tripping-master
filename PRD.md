@@ -31,7 +31,7 @@ Built from my Mini Project 3 (`SamYe-git/road-trip-planner`, copied in the first
 | (not in proposal) | **Drag to reorder with pointer events**, not HTML5 drag-and-drop | HTML5 drag-and-drop doesn't work with touch, and stops must be movable on a phone. |
 | Watercolor map tiles | **Clean (Stadia Alidade Smooth) by default, watercolor optional** (a Clean / Watercolor toggle on the map) | User test: Selene found the watercolor map hard to read. |
 | (not in proposal) | **Route colored by day by cutting OSRM's one route shape at each stop** | Asking OSRM for every turn (`steps=true`) to get per-leg shapes makes a much larger response; the overview shape already passes through every stop. |
-| Weather at arrival (PROPOSAL draft) | **Dropped** before the proposal was submitted (2026-11-22) | Cut to keep the proposal at five features. |
+| Weather at arrival (PROPOSAL draft) | **Dropped** before the proposal was submitted (2026-11-22) | Cut on 11/22 (2e1f6f4) to keep five features; PROPOSAL.md's In use state and test still mention the forecast by mistake. The In use state and its test in PRD States/Checks replace them. |
 | Today page, all of Feature 6 (PRD) | **First part built** (2026-12-10): the Today page with which day it is, "days to go" before and a summary after the trip, my location while the page is visible, time left today, the Next stop with Navigate, and the rest of today's stops. Reached stops, the full bottom bar, swipe to remove, the location dot on a map and opening on Today on phones moved to **Later** | Not built by the 12/11 submission; planned next. |
 | Driving log, Feature 7 (PRD) | **Moved to Later** (2026-12-10), with Driving now / Swap driver on Today and the copilot's on-the-road mode | Not built by the 12/11 submission; planned next. |
 | Live updates: another member's change shows right away (Step 7B) | **Known issue, moved to Later** (2026-12-11): on the live site the second window shows the change only after a reload | Found in testing 12/11; likely the Realtime channel subscribes before it has the signed-in token, so RLS filters the events. Fix next: `supabase.realtime.setAuth` before subscribing. |
@@ -41,8 +41,8 @@ Built from my Mini Project 3 (`SamYe-git/road-trip-planner`, copied in the first
 - [x] AI feature: a model with my own instructions, called from my own Vercel function; the key only in Vercel settings.
 - [x] Supabase with Row Level Security on every table.
 - [x] Deployed URL on Vercel, linked in the repo's About.
-- [ ] README with `## Tests` and `## User test`, plus the required question.
-- [ ] oim3690 repo README links to this project.
+- [x] README with `## Tests` and `## User test`, plus the required question.
+- [x] oim3690 repo README links to this project.
 - [x] PROPOSAL, then PRD, DESIGN, AGENTS committed before feature code.
 
 ## Pages
