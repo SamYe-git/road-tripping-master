@@ -4,19 +4,22 @@
 .intro:focus { outline: none; }
 .intro.leaving { opacity: 0; pointer-events: none; }
 .intro :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.billboard-panel :focus-visible { outline-color: var(--action); }
 .intro-stage { position: absolute; inset: 0; }
 .intro-canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
 .intro-canvas.dragging { cursor: grabbing; }
 
-.intro-loading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font-family: var(--font-data); font-size: var(--t-label); letter-spacing: .12em; text-transform: uppercase; color: var(--snow); }
+.intro-loading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font-family: var(--font-ui); font-size: var(--t-label); font-weight: 500; color: var(--snow); }
 
-.intro-skip { position: absolute; top: calc(var(--space) * 2); right: calc(var(--space) * 2); z-index: 2; min-height: 44px; padding: 0 calc(var(--space) * 2); font-family: var(--font-ui); font-size: var(--t-small); font-weight: 600; color: var(--snow); background: var(--scrim); border: 0; border-radius: var(--radius-pill); cursor: pointer; }
-.intro-skip:hover { text-decoration: underline; }
+.intro-skip { position: absolute; top: calc(var(--space) * 2); right: calc(var(--space) * 2); z-index: 2; min-height: 44px; padding: 0 calc(var(--space) * 2); font-family: var(--font-ui); font-size: var(--t-small); font-weight: 500; color: var(--ink); background: var(--paper-raised); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); box-shadow: var(--shadow-2); cursor: pointer; transition: background var(--fast) var(--ease), translate var(--fast) var(--ease); }
+.intro-skip:hover { background: var(--paper-sunk); }
+.intro-skip:active { translate: 0 var(--press); }
+.intro .intro-skip:focus-visible { outline-color: var(--action); }
 
 /* Bottom left: the hint. Bottom centre: Start planning. Top left: the odometer. */
-.intro-hint { position: absolute; left: calc(var(--space) * 2); bottom: calc(var(--space) * 2); max-width: calc(50% - 160px); margin: 0; padding: var(--space) calc(var(--space) * 2); font-family: var(--font-ui); font-size: var(--t-small); line-height: 1.4; color: var(--snow); background: var(--scrim); border-radius: var(--radius-pill); }
+.intro-hint { position: absolute; left: calc(var(--space) * 2); bottom: calc(var(--space) * 2); max-width: calc(50% - 160px); margin: 0; padding: var(--space) calc(var(--space) * 2); font-family: var(--font-ui); font-size: var(--t-small); line-height: 1.4; color: var(--ink); background: var(--paper-raised); border-radius: var(--radius-sm); box-shadow: var(--shadow-2); }
 .intro-start { position: absolute; left: 50%; bottom: calc(var(--space) * 2); transform: translateX(-50%); min-height: 56px; white-space: nowrap; padding: calc(var(--space) * 2) calc(var(--space) * 3); font-size: var(--t-h2); box-shadow: var(--shadow-2); }
-.intro-odo { position: absolute; left: calc(var(--space) * 2); top: calc(var(--space) * 2); margin: 0; padding: var(--space) calc(var(--space) * 2); font-family: var(--font-data); font-size: var(--t-small); font-weight: 600; color: var(--snow); background: var(--scrim); border-radius: var(--radius-pill); }
+.intro-odo { position: absolute; left: calc(var(--space) * 2); top: calc(var(--space) * 2); margin: 0; padding: var(--space) calc(var(--space) * 2); font-family: var(--font-data); font-size: var(--t-small); font-weight: 500; color: var(--ink); background: var(--paper-raised); border-radius: var(--radius-sm); box-shadow: var(--shadow-2); }
 .intro-odo:empty { display: none; }
 @media (max-width: 900px) {
   .intro-hint { max-width: calc(100% - var(--space) * 4); bottom: calc(var(--space) * 4 + 56px); }
@@ -28,7 +31,7 @@
 .billboard-space { flex: 1 0 calc(var(--space) * 9); }
 .billboard-panel { flex: none; max-height: calc(100% - var(--space) * 12); overflow-y: auto; padding: calc(var(--space) * 3); color: var(--ink); background: var(--paper-raised); border-top: 6px solid var(--suv-red); border-radius: var(--radius); box-shadow: var(--shadow-2); }
 .billboard-logo { margin-bottom: calc(var(--space) * 2); font-size: 32px; white-space: normal; }
-.billboard-email { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.billboard-email { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
 .billboard-not { display: flex; align-items: center; flex-wrap: wrap; font-size: var(--t-small); }
 .billboard-posts { flex: 1 0 calc(var(--space) * 3); display: flex; justify-content: space-between; padding: 0 22%; }
 .billboard-post { width: 16px; background: color-mix(in srgb, var(--asphalt), var(--focus) 35%); }
@@ -43,7 +46,7 @@
 
 /* Touch screens: steer bottom left, brake and gas bottom right, held down */
 .intro-pedal { position: absolute; bottom: calc(var(--space) * 2); width: 56px; height: 56px; padding: 0; font-size: var(--t-body); color: var(--ink); background: var(--paper-raised); border: 1px solid var(--line); border-radius: var(--radius); touch-action: none; user-select: none; -webkit-user-select: none; }
-.intro-pedal[aria-pressed="true"] { color: var(--snow); background: var(--suv-red); border-color: var(--suv-red); }
+.intro-pedal[aria-pressed="true"] { color: var(--action-ink); background: var(--action); border-color: var(--action); }
 .intro-pedal-left { left: calc(var(--space) * 2); }
 .intro-pedal-right { left: calc(var(--space) * 3 + 56px); }
 .intro-pedal-brake { right: calc(var(--space) * 3 + 56px); }
