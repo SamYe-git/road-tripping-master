@@ -4,7 +4,8 @@
 // opens and the map unfolds into the app. Loaded only with import() by intro.js.
 
 import * as THREE from 'three';
-import { palette, fonts, setAnisotropy, disposeTextures } from './textures.js';
+import { palette } from './palette.js';
+import { fonts, setAnisotropy, disposeTextures } from './textures.js';
 import { createWorld } from './world.js';
 import { createCar } from './car.js';
 import { createCockpit, GLOVE_AT } from './cockpit.js';
@@ -60,6 +61,7 @@ export async function startDrive(stage, ui) {
   var touch = { gas: false, brake: false, left: false, right: false };
   var phase = 'parked';     // parked → pullout → drive → stopping → fly → glance → lid → rise → unfold → zoom → done
   var phaseT = 0, time = 0, gone = false, baseFov = FOV;
+  var sideOffset = LEAD;
   var cam = null;           // the chase camera's eased place: position, aim and lean
   var orbit = { yaw: 0, pitch: 0 };   // how far a drag has swung the camera around the car
   var drag = null, sinceDrag = ORBIT_REST;
@@ -71,6 +73,8 @@ export async function startDrive(stage, ui) {
     var w = stage.clientWidth || window.innerWidth, h = stage.clientHeight || window.innerHeight;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
+    // On narrow tablets, leave room for the 320px sign and its margins.
+    sideOffset = Math.max(LEAD, 360 / w - 0.05);
     // Narrower windows get a taller view (up to 80°), so the road ahead stays in sight
     baseFov = Math.min(MAX_FOV, Math.max(FOV, 2 * Math.atan(Math.tan(HALF_WIDE) / camera.aspect) * 180 / Math.PI));
     if (phase === 'drive' || phase === 'stopping') camera.fov = baseFov;
@@ -171,7 +175,7 @@ export async function startDrive(stage, ui) {
     mine.group.rotation.set(Math.atan(p.g), -p.h - nose, 0);
     mine.update(dt, car, time);
     cockpit.update(Math.abs(car.v) * MPH, time);
-    world.update(mine.group.position, car.s);
+    world.update(mine.group.position, car.s, time);
     traffic.update(dt, car);
     ui.odometer(car.miles);
 
@@ -203,13 +207,15 @@ export async function startDrive(stage, ui) {
   // When the car is straight in its lane the chase camera takes over from exactly there.
   function side() {
     var t = phase === 'pullout' ? Math.min(1, phaseT / PULL.time) : 0;
-    var fov = baseFov * SIDE_FOV / FOV;
+    // Preserve enough horizontal field on a portrait tablet to clear the sign.
+    var fov = Math.max(baseFov * SIDE_FOV / FOV, 2 * Math.atan(0.52 / camera.aspect) * 180 / Math.PI);
     var g = mine.group.position;
-    var c = sideToChase(g.x, g.y, g.z, mine.group.rotation.y, sideLead(fov, camera.aspect, LEAD), t);
+    var c = sideToChase(g.x, g.y, g.z, mine.group.rotation.y, sideLead(fov, camera.aspect, sideOffset), t);
     camera.fov = fov + (baseFov - fov) * smoother(t);
     camera.updateProjectionMatrix();
     camera.position.set(c.x, c.y, c.z);
-    camera.lookAt(c.ax, c.ay, c.az);
+    // Hold the horizon just below centre for the establishing shot.
+    camera.lookAt(c.ax, c.ay + 1.48 * (1 - smoother(t)), c.az);
     if (t < 1) return;
     next('drive');
     cam = null;

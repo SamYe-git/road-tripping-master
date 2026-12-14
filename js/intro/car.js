@@ -102,10 +102,10 @@ export async function createCar(P) {
   });
   var wheelR = (new THREE.Box3().setFromObject(wheels[0].node).getSize(new THREE.Vector3()).y / 2) * k;
 
-  var shade = new THREE.Mesh(new THREE.PlaneGeometry(size.x * k * 1.2, LENGTH * 1.08).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({
-    map: shadow(P), transparent: true, opacity: 0.45, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2
+  var shade = new THREE.Mesh(new THREE.PlaneGeometry(size.x * k * 1.65, LENGTH * 1.32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({
+    map: shadow(P), transparent: true, opacity: 0.78, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2
   }));
-  shade.position.y = 0.02;
+  shade.position.set(0.08, 0.02, -0.14);
   shade.renderOrder = 1;
   group.add(shade);
 

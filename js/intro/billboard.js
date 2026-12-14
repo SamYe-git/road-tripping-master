@@ -6,6 +6,27 @@ import { el } from '../ui.js';
 import { authForm } from '../authform.js';
 import { currentUser, signOut } from '../supabase.js';
 
+// A stamped landscape above the lettering, flanked by the sign's pinstripes.
+function crest() {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 280 40');
+  svg.setAttribute('class', 'billboard-crest');
+  svg.setAttribute('aria-hidden', 'true');
+  function path(d, fill) {
+    const shape = document.createElementNS(svg.namespaceURI, 'path');
+    shape.setAttribute('d', d);
+    shape.setAttribute('fill', 'var(--' + fill + ')');
+    svg.appendChild(shape);
+  }
+  path('M128 18a12 12 0 1 1 24 0a12 12 0 1 1-24 0', 'suv-red');
+  path('M96 32l26-22 14 11 16-13 31 24Z', 'paper-raised');
+  path('M94 32l28-19 14 11 16-13 32 21Z', 'pine');
+  path('M109 27l13-12 8 8-8-4-4 5 1-4ZM142 23l10-10 14 12-11-6 1 4-5-6Z', 'paper-raised');
+  path('M132 33q22-5 6-6q-6-1 2-2q-5 1 3 2q14 2 1 6Z', 'paper-raised');
+  path('M0 27h88v2H0zM17 32h75v1H17zM192 27h88v2h-88zM188 32h75v1h-75z', 'suv-red');
+  return svg;
+}
+
 // opts.signedIn(user): someone signed in on the billboard. opts.go(): signed in, ready to drive.
 export function createBillboard(opts) {
   var root = el('div', 'billboard');
@@ -14,7 +35,7 @@ export function createBillboard(opts) {
   var logo = el('p', 'logo billboard-logo');
   logo.append(el('span', null, 'Road'), ' ', el('span', null, 'Tripping Master'));
   var body = el('div', 'billboard-body');
-  panel.append(logo, body);
+  panel.append(crest(), logo, body);
   var posts = el('div', 'billboard-posts');
   posts.setAttribute('aria-hidden', 'true');
   posts.append(el('span', 'billboard-post'), el('span', 'billboard-post'));

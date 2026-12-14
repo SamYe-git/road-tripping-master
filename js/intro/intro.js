@@ -4,7 +4,6 @@
 // Three.js loads only here, through import('./drive.js'), so the planner never waits for it.
 
 import { el } from '../ui.js';
-import { drawnScene } from './drawn.js';
 import { createBillboard } from './billboard.js';
 
 var HINT = '↑ / W gas · ↓ / S brake · ← → or A / D steer · Start planning when you’re ready';
@@ -173,12 +172,31 @@ function showStart(go, board) {
 
 // The still drawn version: my van parked by the road and the billboard with the sign-in form; signed in (there,
 // or already and Drive), the billboard holds Start planning
-function showDrawn() {
+async function showDrawn() {
   var o = open;
+  try {
+    const { drawnScene } = await import('./drawn.js');
+    if (open !== o || o.closing) return;
+    o.root.classList.add('intro-still');
+    const draw = () => o.stage.replaceChildren(drawnScene(o.stage));
+    draw();
+    // Keep the landscape framed on rotation without rebuilding the form.
+    let { width, height } = o.stage.getBoundingClientRect();
+    o.resize = new ResizeObserver(entries => {
+      const bounds = entries[0].contentRect;
+      if (bounds.width !== width || bounds.height !== height) {
+        width = bounds.width;
+        height = bounds.height;
+        draw();
+      }
+    });
+    o.resize.observe(o.stage);
+  } catch (e) {
+    if (open === o) close(false);
+    return;
+  }
   o.loading.remove();
   o.hint.hidden = true;
-  o.root.classList.add('intro-still');
-  o.stage.replaceChildren(drawnScene());
   var board = createBillboard({
     signedIn: function (user) { if (signedIn) signedIn(user); },
     go: function () {
@@ -216,6 +234,7 @@ function close(toApp) {
   var o = open;
   if (!o || o.closing) return;
   o.closing = true;
+  if (o.resize) o.resize.disconnect();
   if (toApp && into) into();
   o.root.classList.add('leaving');
   setTimeout(function () {

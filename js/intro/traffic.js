@@ -2,7 +2,7 @@
 // clones reused), a police car or a tractor parked on the shoulder, and cones and boxes at a roadwork spot.
 // Nothing shows until the models have arrived; the drive never waits for them.
 
-import { pointAt, terrainY, newTraffic, stepTraffic, EDGE } from './sim.js';
+import { pointAt, terrainY, newTraffic, stepTraffic, EDGE, PARK, ONCOMING } from './sim.js';
 
 export function createTraffic(scene, chunks, seed) {
   var kit = null;               // { clone(name) }, once the models are loaded
@@ -84,6 +84,10 @@ export function createTraffic(scene, chunks, seed) {
 
   return {
     update: update,
-    enable: function (k) { kit = k; }
+    enable: function (k) {
+      kit = k;
+      // One passing car in the establishing shot, before distant traffic arrives.
+      if (chunks[0].s0 === 0) flow.cars.push({ model: 'sedan', s: PARK.s + 104, lat: ONCOMING, v: 20 });
+    }
   };
 }

@@ -2,46 +2,15 @@
 // Colors come only from the tokens in css/tokens.css (DESIGN.md → Intro → Scene colors).
 
 import * as THREE from 'three';
+import { mix } from './palette.js';
 import { rng } from './sim.js';
+
+export { mix };
 
 var made = [];       // every texture painted here, disposed with the intro
 var aniso = 1;
 
 export function setAnisotropy(n) { aniso = n; }
-
-// ---------- Colors ----------
-
-function rgbOf(c) {
-  return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
-}
-
-// Two token colors mixed: t = 0 is a, 1 is b
-export function mix(a, b, t) {
-  var x = rgbOf(a), y = rgbOf(b);
-  return '#' + [0, 1, 2].map(function (i) {
-    return Math.round(x[i] + (y[i] - x[i]) * t).toString(16).padStart(2, '0');
-  }).join('');
-}
-
-// The tokens the scene uses, plus the mixes named in DESIGN.md
-export function palette() {
-  var css = getComputedStyle(document.documentElement);
-  function t(name) { return css.getPropertyValue(name).trim(); }
-  var P = {};
-  ['paper', 'paper-raised', 'paper-sunk', 'ink', 'ink-soft', 'line', 'suv-red', 'suv-red-dark', 'sky', 'meadow',
-    'pine', 'asphalt', 'snow', 'focus'].forEach(function (n) { P[n.replace(/-(\w)/g, function (m, c) { return c.toUpperCase(); })] = t('--' + n); });
-  P.fontTitle = t('--font-title');
-  P.fontUi = t('--font-ui');
-  P.fontData = t('--font-data');
-  P.horizon = mix(P.sky, P.paper, 0.62);
-  P.gravel = mix(P.line, P.asphalt, 0.45);
-  P.grassDark = mix(P.meadow, P.pine, 0.45);
-  P.bark = mix(P.asphalt, P.suvRedDark, 0.35);
-  P.wood = mix(P.asphalt, P.focus, 0.35);
-  P.lake = mix(P.sky, P.pine, 0.35);
-  P.sun = mix(P.snow, P.focus, 0.18);
-  return P;
-}
 
 // ---------- Painting ----------
 
@@ -102,6 +71,32 @@ export function asphalt(P) {
     g.fillRect(5.33 * m, h * 0.1, 0.14 * m, h * 0.25);
     // Wear: asphalt specks over the paint
     speckle(g, r, 1.9 * m, 0, 7 * m, h, 2500, [P.asphalt, mix(P.asphalt, P.line, 0.3)], 2, 0.7);
+  }, true);
+}
+
+// Warm, worn aggregate. The long axis of this texture runs along the lot.
+export function parking(P) {
+  const r = rng(43);
+  return paint(512, 2048, function (g, w, h) {
+    const pavement = mix(P.asphalt, P.line, 0.29);
+    const grad = g.createLinearGradient(0, 0, w, 0);
+    grad.addColorStop(0, mix(pavement, P.line, 0.32));
+    grad.addColorStop(0.35, pavement);
+    grad.addColorStop(0.78, mix(pavement, P.ink, 0.14));
+    grad.addColorStop(1, mix(pavement, P.ink, 0.55));
+    g.fillStyle = grad;
+    g.fillRect(0, 0, w, h);
+    const flecks = [P.ink, P.line, P.asphalt, P.inkSoft];
+    speckle(g, r, 0, 0, w, h, 46000, flecks, 1.3, 0.42);
+    speckle(g, r, 0, 0, w, h, 5000, flecks, 3, 0.18);
+    for (let i = 0; i < 45; i++) {
+      const x = r() * w, y = r() * h;
+      g.strokeStyle = mix(P.asphalt, P.ink, r());
+      g.globalAlpha = 0.24;
+      g.beginPath();
+      for (let j = 0; j < 14; j++) g.lineTo(x + j * 4, y + Math.sin(j * 0.54) * 7 + r() * 6);
+      g.stroke();
+    }
   });
 }
 
@@ -109,10 +104,10 @@ export function asphalt(P) {
 export function grass(P) {
   var r = rng(12);
   return paint(512, 512, function (g, w, h) {
-    g.fillStyle = P.meadow;
+    g.fillStyle = mix(P.meadow, P.focus, 0.35);
     g.fillRect(0, 0, w, h);
     for (var i = 0; i < 60; i++) {
-      g.globalAlpha = 0.18;
+      g.globalAlpha = 0.08;
       g.fillStyle = r() < 0.5 ? P.grassDark : mix(P.meadow, P.paper, 0.25);
       g.beginPath();
       g.arc(r() * w, r() * h, 20 + r() * 60, 0, Math.PI * 2);
@@ -176,68 +171,6 @@ export function wood(P) {
       g.fillRect(r() * w, r() * h, 1 + r() * 2, 30 + r() * 80);
     }
     g.globalAlpha = 1;
-  }, true);
-}
-
-// Sky for the inside of a sphere: deeper sky at the top, pale at the horizon (the middle row), soft clouds
-export function sky(P) {
-  var r = rng(16);
-  return paint(1024, 512, function (g, w, h) {
-    var grad = g.createLinearGradient(0, 0, 0, h / 2);
-    grad.addColorStop(0, mix(P.sky, P.pine, 0.12));
-    grad.addColorStop(0.55, P.sky);
-    grad.addColorStop(1, P.horizon);
-    g.fillStyle = grad;
-    g.fillRect(0, 0, w, h / 2);
-    g.fillStyle = P.horizon;
-    g.fillRect(0, h / 2, w, h / 2);
-    for (var i = 0; i < 26; i++) {
-      var cx = r() * w, cy = h * (0.22 + r() * 0.22), cw = 40 + r() * 90;
-      for (var k = 0; k < 7; k++) {
-        var x = cx + (r() - 0.5) * cw * 1.6, y = cy + (r() - 0.5) * cw * 0.25, rad = cw * (0.35 + r() * 0.4);
-        [x - w, x, x + w].forEach(function (px) {
-          var c = g.createRadialGradient(px, y, 0, px, y, rad);
-          c.addColorStop(0, 'rgba(255,255,255,0.55)');
-          c.addColorStop(1, 'rgba(255,255,255,0)');
-          g.fillStyle = c;
-          g.beginPath();
-          g.ellipse(px, y, rad, rad * 0.45, 0, 0, Math.PI * 2);
-          g.fill();
-        });
-      }
-    }
-  });
-}
-
-// A mountain layer's paint, by height (v: 0 base → 1 top). Farther layers are mixed more toward the horizon.
-export function mountain(P, layer) {
-  var r = rng(17 + layer);
-  var rock = mix(mix(P.pine, P.inkSoft, 0.35), P.horizon, 0.25 + layer * 0.22);
-  return paint(1024, 256, function (g, w, h) {
-    var grad = g.createLinearGradient(0, 0, 0, h);
-    grad.addColorStop(0, mix(rock, P.snow, 0.1));
-    grad.addColorStop(0.7, rock);
-    grad.addColorStop(1, mix(rock, P.horizon, 0.7));
-    g.fillStyle = grad;
-    g.fillRect(0, 0, w, h);
-    g.lineWidth = 2;
-    for (var i = 0; i < 700; i++) {
-      var x = r() * w, y = r() * h * 0.8;
-      g.globalAlpha = 0.15;
-      g.strokeStyle = r() < 0.5 ? mix(rock, P.ink, 0.3) : mix(rock, P.snow, 0.3);
-      g.beginPath();
-      g.moveTo(x, y);
-      g.lineTo(x + (r() - 0.5) * 30, y + 10 + r() * 30);
-      g.stroke();
-    }
-    // Snow above a ragged line
-    g.globalAlpha = 1;
-    g.fillStyle = mix(P.snow, P.sky, 0.08 + layer * 0.08);
-    g.beginPath();
-    g.moveTo(0, 0);
-    for (var x = 0; x <= w; x += 8) g.lineTo(x, h * (0.3 + 0.08 * Math.sin(x * 0.05) + r() * 0.06));
-    g.lineTo(w, 0);
-    g.fill();
   }, true);
 }
 

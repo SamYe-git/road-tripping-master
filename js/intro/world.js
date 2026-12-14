@@ -2,9 +2,10 @@
 // beside it, the parking lot of the landing, scenery per chunk (pines, fences, a lake, a farmhouse, a gas station,
 // signs, mile markers, the billboard), three layers of painted mountains, the sky, the light and the fog. Sizes are in metres.
 
+import { paintStrip, strip, grove, sun as paintSun, sunlight } from './panorama.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { createRoad, recycle, pointAt, terrainY, rng, CHUNK, EDGE, FAR, LOT, PARK, STALLS } from './sim.js';
+import { createRoad, recycle, pointAt, terrainY, CHUNK, EDGE, FAR, LOT, PARK, STALLS } from './sim.js';
 import * as T from './textures.js';
 
 var COLS = [EDGE, 6.5, 8.5, 11, 15, 20, 27, 36, 47, 60, 76, 95, 120, FAR];
@@ -15,7 +16,7 @@ var GROUND_Y = -12;   // below the lowest the road goes (sim.js keeps it within 
 export function createWorld(scene, P, seed) {
   var tex = {
     road: T.asphalt(P), grass: T.grass(P), needles: T.needles(P), bark: T.bark(P), wood: T.wood(P),
-    billboard: T.billboard(P), sky: T.sky(P),
+    billboard: T.billboard(P), lot: T.parking(P),
     gas: T.panel(256, 160, P.suvRed, P.snow, [{ text: 'GAS', font: '700 84px ' + P.fontUi, x: 0.5, y: 0.52 }])
   };
   tex.grass.repeat.set(1 / 8, 1 / 8);
@@ -34,22 +35,21 @@ export function createWorld(scene, P, seed) {
     pine: std({ color: P.pine }),
     water: std({ color: P.lake, roughness: 0.1, metalness: 0.25 }),
     board: std({ map: tex.billboard, roughness: 0.8 }),
-    lot: std({ color: T.mix(P.asphalt, P.line, 0.25), roughness: 0.95, side: THREE.DoubleSide }),
+    lot: std({ map: tex.lot, roughness: 0.95, side: THREE.DoubleSide }),
     snow: std({ color: P.snow }),
     curb: std({ color: P.line }),
     gas: std({ map: tex.gas })
   };
 
-  // Light: sky and meadow bounce, a warm late-morning sun behind and to the left
+  // Sky and meadow bounce, with warm light on the parked side and rear.
   scene.fog = new THREE.Fog(P.horizon, 140, 950);
-  scene.background = new THREE.Color(P.horizon);
-  scene.add(new THREE.HemisphereLight(P.sky, P.meadow, 1.3));
-  var sun = new THREE.DirectionalLight(P.sun, 2.6);
+  scene.background = new THREE.Color(T.mix(P.sky, P.pine, 0.46));
+  scene.add(new THREE.HemisphereLight(P.sky, P.meadow, 1.55));
+  var sun = new THREE.DirectionalLight(P.sun, 3.4);
   scene.add(sun, sun.target);
 
-  var sky = new THREE.Mesh(new THREE.SphereGeometry(3900, 32, 16), new THREE.MeshBasicMaterial({ map: tex.sky, side: THREE.BackSide, fog: false, depthWrite: false, toneMapped: false }));
-  sky.renderOrder = -2;
-  scene.add(sky);
+  var backdrop = panorama(P);
+  scene.add(backdrop);
 
   // The meadow beyond the road's landscape strips, always below the lowest road (so never seen from below).
   // It writes no depth and draws first, so the strips always cover it.
@@ -59,13 +59,6 @@ export function createWorld(scene, P, seed) {
   var ground = new THREE.Mesh(new THREE.CircleGeometry(3600, 64).rotateX(-Math.PI / 2), std({ map: groundTex, roughness: 1, depthWrite: false }));
   ground.renderOrder = -1;
   scene.add(ground);
-
-  var mountains = new THREE.Group();
-  [[1500, 110, 330], [2300, 220, 540], [3100, 380, 820]].forEach(function (l, i) {
-    var m = new THREE.Mesh(ridge(seed + i, l[0], l[1], l[2]), new THREE.MeshBasicMaterial({ map: T.mountain(P, i), fog: false, side: THREE.DoubleSide, toneMapped: false }));
-    mountains.add(m);
-  });
-  scene.add(mountains);
 
   // Pines and fence posts: one instanced mesh each, refilled from the chunks on show
   var crownGeo = mergeGeometries([
@@ -106,7 +99,8 @@ export function createWorld(scene, P, seed) {
     [-1, 1].forEach(function (side) {
       var cols = side < 0 ? COLS.slice().reverse() : COLS;
       var base = pos.length / 3;
-      c.pts.forEach(function (p, i) {
+      const rows = c.s0 === 0 && side < 0 ? [{ ...c.pts[0], z: 100 }, ...c.pts] : c.pts;
+      rows.forEach(function (p, i) {
         var rx = Math.cos(p.h), rz = Math.sin(p.h);
         cols.forEach(function (d, j) {
           var x = p.x + rx * side * d, z = p.z + rz * side * d, y = terrainY(p.y, d);
@@ -130,10 +124,11 @@ export function createWorld(scene, P, seed) {
   // The lot's surface at road height from the shoulder to the curb, following the road's grade, with a skirt down
   // its outer side and ends so the ditch under it never shows
   function lotGeometry(c) {
-    var pos = [], idx = [];
+    var pos = [], uv = [], idx = [];
     var pts = c.pts.filter(function (p) { return p.s >= LOT.s0 && p.s <= LOT.s1; });
     function v(p, d, dy) {
       pos.push(p.x + Math.cos(p.h) * d, p.y + 0.03 + dy, p.z + Math.sin(p.h) * d);
+      uv.push((d - LOT.d0) / (LOT.d1 - LOT.d0), (p.s - LOT.s0) / (LOT.s1 - LOT.s0));
       return pos.length / 3 - 1;
     }
     function quad(a, b, cc, d) { idx.push(a, b, cc, b, d, cc); }
@@ -146,11 +141,7 @@ export function createWorld(scene, P, seed) {
     [pts[0], pts[pts.length - 1]].forEach(function (p) {
       quad(v(p, LOT.d0, 0), v(p, LOT.d0, -0.8), v(p, LOT.d1, 0), v(p, LOT.d1, -0.8));
     });
-    var g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    g.setIndex(idx);
-    g.computeVertexNormals();
-    return g;
+    return mesh(pos, uv, idx);
   }
 
   function buildChunk(c) {
@@ -172,6 +163,25 @@ export function createWorld(scene, P, seed) {
     }
     function box(w, h, d) { return new THREE.BoxGeometry(w, h, d); }
 
+    if (c.s0 === 0) {
+      // The opening shot has a clearing opposite the lot. Past it the
+      // scenery returns to the road generator's random distribution.
+      c.props = c.props.filter(p => p.type !== 'fence' && (p.type !== 'tree' || p.at > 85));
+      c.props.push({ type: 'fence', side: -1, d: 12 });
+      for (const d of [76, 29]) {
+        const distant = d > 50;
+        const height = (d + 21.7) * (distant ? 0.14 : 0.36);
+        const map = T.paint(2048, 460, g => grove(g, P, distant));
+        const material = new THREE.MeshBasicMaterial({ map, alphaTest: 0.45, side: THREE.DoubleSide, toneMapped: false });
+        const stand = new THREE.Mesh(new THREE.PlaneGeometry((d + 21.7) * 1.6, height), material);
+        stand.rotation.y = Math.PI / 2;
+        stand.position.set(-d, height / 2 - 0.35, -PARK.s - (distant ? 6.5 : 2.5));
+        group.add(stand);
+        own.push(stand.geometry);
+        mats.push(material);
+        texs.push(map);
+      }
+    }
     var lakes = [];
     c.props.forEach(function (p) {
       if (p.type === 'tree') return;
@@ -316,16 +326,16 @@ export function createWorld(scene, P, seed) {
 
   // ---------- Each frame ----------
 
-  function update(at, carS) {
+  function update(at, carS, time = 0) {
     var r = recycle(chunks, road, carS);
     r.removed.forEach(dropChunk);
     r.added.forEach(buildChunk);
     if (r.removed.length || r.added.length) fillInstances();
-    sky.position.copy(at);
-    mountains.position.set(at.x, 0, at.z);
+    backdrop.position.copy(at);
+    backdrop.children[0].rotation.y = time * 0.002;
     ground.position.set(at.x, GROUND_Y, at.z);
     groundTex.offset.set((at.x / 8) % 1, (-at.z / 8) % 1);
-    sun.position.set(at.x - 180, at.y + 300, at.z + 220);
+    sun.position.set(at.x + 245, at.y + 240, at.z + 210);
     sun.target.position.copy(at);
   }
 
@@ -347,26 +357,36 @@ function mesh(pos, uv, idx) {
   return g;
 }
 
-// A ring of mountains around the car: an extruded silhouette, peaks from three octaves of seeded noise
-function ridge(seed, radius, low, high) {
-  var r = rng(seed * 7919 + 3), n = 360;
-  var oct = [[7, 0.55], [19, 0.3], [53, 0.15]].map(function (o) {
-    return { n: o[0], a: o[1], v: Array.from({ length: o[0] }, r) };
+function panorama(p) {
+  const group = new THREE.Group();
+  for (const clouds of [true, false]) {
+    const radius = clouds ? 2500 : 1900;
+    const map = T.paint(4096, 924, g => paintStrip(g, p, clouds));
+    map.wrapS = THREE.RepeatWrapping;
+    map.repeat.x = -2;
+    const material = new THREE.MeshBasicMaterial({
+      map, side: THREE.BackSide, fog: false, depthWrite: false, toneMapped: false, transparent: !clouds
+    });
+    // Clamp the top row into the extra headroom on tall screens.
+    const extension = clouds ? 0.55 : 0;
+    const cylinder = new THREE.CylinderGeometry(radius, radius, radius * (strip.height + extension), 144, 1, true);
+    map.repeat.y = 1 + extension / strip.height;
+    const layer = new THREE.Mesh(cylinder, material);
+    layer.position.y = radius * (strip.center + extension / 2);
+    layer.renderOrder = -2;
+    group.add(layer);
+  }
+  const { x, y, size } = sunlight;
+  const map = T.paint(size, size, g => {
+    g.translate(size / 2 - x, size / 2 - y);
+    paintSun(g, p);
   });
-  function noise(t) {
-    return oct.reduce(function (sum, o) {
-      var f = t * o.n, i = Math.floor(f), k = f - i, s = (1 - Math.cos(k * Math.PI)) / 2;
-      return sum + o.a * (o.v[i % o.n] * (1 - s) + o.v[(i + 1) % o.n] * s);
-    }, 0);
-  }
-  var pos = [], uv = [], idx = [];
-  for (var i = 0; i <= n; i++) {
-    var t = i / n, a = t * Math.PI * 2;
-    var h = low + (high - low) * Math.pow(noise(t), 1.6);
-    var x = Math.sin(a) * radius, z = -Math.cos(a) * radius;
-    pos.push(x, h, z, x, -30, z);
-    uv.push(t * 8, h / high, t * 8, 0);
-    if (i) { var b = (i - 1) * 2; idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); }
-  }
-  return mesh(pos, uv, idx);
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(size * 2, size * 2),
+    new THREE.MeshBasicMaterial({ map, fog: false, depthWrite: false, toneMapped: false, transparent: true }));
+  const angle = x / 1000;
+  glow.position.set(-2000 * Math.cos(angle), y * 2, -2000 * Math.sin(angle));
+  glow.rotation.y = Math.PI / 2 - angle;
+  glow.renderOrder = -3;
+  group.add(glow);
+  return group;
 }
